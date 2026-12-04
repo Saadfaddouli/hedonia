@@ -8,32 +8,18 @@ const { pdfUrl = '/catalogue/hedonia-catalogue-2027.pdf' } = Astro.props;
 
 <section id="catalogue" class="catalogue" aria-labelledby="catalogue-title">
   <div class="catalogue__head">
-    <div>
-      <h2 id="catalogue-title" class="catalogue__title">Catalogue 2026–2027</h2>
-      <p class="catalogue__meta">Édition Paisley — scroll pour feuilleter</p>
-    </div>
-    <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">
-      Télécharger le PDF
-    </a>
+    <h2 id="catalogue-title" class="catalogue__title">Catalogue 2026–2027</h2>
+    <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">Télécharger</a>
   </div>
-
-  <div class="catalogue__shell">
-    <div class="catalogue__toolbar">
-      <p class="catalogue__status" data-catalogue-status>Chargement du catalogue…</p>
-      <a class="btn btn--primary" href={pdfUrl} target="_blank" rel="noopener noreferrer">
-        Ouvrir plein écran
-      </a>
-    </div>
-    <div
-      class="catalogue__pages"
-      data-catalogue-root
-      data-pdf-url={pdfUrl}
-      role="region"
-      aria-label="Pages du catalogue Hédonia"
-      tabindex="0"
-    >
-      <p class="catalogue__loading" data-catalogue-loading>Rendu des pages en cours…</p>
-    </div>
+  <p class="catalogue__status" data-catalogue-status>Chargement…</p>
+  <div
+    class="catalogue__pages"
+    data-catalogue-root
+    data-pdf-url={pdfUrl}
+    role="region"
+    aria-label="Pages du catalogue Hédonia"
+  >
+    <p class="catalogue__loading" data-catalogue-loading>Rendu des pages…</p>
   </div>
 </section>
 
@@ -52,18 +38,13 @@ const { pdfUrl = '/catalogue/hedonia-catalogue-2027.pdf' } = Astro.props;
 
     const renderCatalogue = async () => {
       try {
-        const loadingTask = pdfjs.getDocument({
-          url,
-          withCredentials: false,
-        });
-        const pdf = await loadingTask.promise;
+        const pdf = await pdfjs.getDocument({ url, withCredentials: false }).promise;
         const total = pdf.numPages;
-
         if (status) status.textContent = `${total} pages`;
         loading?.remove();
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const maxWidth = Math.min(root.clientWidth - 8, 900);
+        const maxWidth = Math.min(root.clientWidth || 720, 900);
 
         for (let pageNum = 1; pageNum <= total; pageNum += 1) {
           const page = await pdf.getPage(pageNum);
@@ -80,25 +61,16 @@ const { pdfUrl = '/catalogue/hedonia-catalogue-2027.pdf' } = Astro.props;
           canvas.height = viewport.height;
           canvas.style.width = `${viewport.width / dpr}px`;
           canvas.style.height = `${viewport.height / dpr}px`;
-
           wrap.appendChild(canvas);
           root.appendChild(wrap);
 
           const ctx = canvas.getContext('2d', { alpha: false });
           if (!ctx) continue;
 
-          await page.render({
-            canvasContext: ctx,
-            viewport,
-            canvas,
-          }).promise;
-
-          if (status && pageNum % 4 === 0) {
-            status.textContent = `Page ${pageNum} / ${total}`;
-          }
+          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
         }
 
-        if (status) status.textContent = `${total} pages · prêt`;
+        if (status) status.textContent = `${total} pages`;
       } catch (error) {
         console.error(error);
         if (status) status.textContent = 'Catalogue indisponible';
@@ -116,7 +88,7 @@ const { pdfUrl = '/catalogue/hedonia-catalogue-2027.pdf' } = Astro.props;
           void renderCatalogue();
         }
       },
-      { rootMargin: '240px 0px' },
+      { root: document.querySelector('.app__scroll'), rootMargin: '200px 0px' },
     );
 
     observer.observe(root);

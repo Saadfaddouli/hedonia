@@ -9,13 +9,13 @@
   "lang": "fr-MA",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "/images/hedonia-Logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/images/logo-mark.png",
+      "src": "/images/hedonia-Logo.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"

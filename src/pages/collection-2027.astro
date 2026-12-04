@@ -1,19 +1,15 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-
-const title = 'Catalogue 2026–2027 | Hédonia Épicerie Fine';
-const description =
-  'Feuilleter le catalogue Hédonia Collection 2026–2027 — chocolats fins et coffrets d’exception à Casablanca.';
 ---
 
-<BaseLayout title={title} description={description} canonical="https://hedonia.ma/#catalogue">
-  <main class="hero">
-    <p class="hero__eyebrow">Redirection vers le catalogue…</p>
-    <p class="hero__lead">
-      <a class="btn btn--primary" href="/#catalogue">Ouvrir le catalogue</a>
-    </p>
-  </main>
-  <script is:inline>
-    location.replace('/#catalogue');
-  </script>
-</BaseLayout>
+<html lang="fr-MA">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="refresh" content="0;url=/#catalogue" />
+    <link rel="canonical" href="https://hedonia.ma/#catalogue" />
+    <title>Catalogue 2026–2027 | Hédonia</title>
+    <script is:inline>
+      location.replace('/#catalogue');
+    </script>
+  </head>
+  <body></body>
+</html>
