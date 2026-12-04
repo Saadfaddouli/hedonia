@@ -7,12 +7,12 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "catalogue:raster": "node scripts/raster-catalogue.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.6.0",
-    "astro": "^5.16.0",
-    "pdfjs-dist": "^5.4.296"
+    "astro": "^5.16.0"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

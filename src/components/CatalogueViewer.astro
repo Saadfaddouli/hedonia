@@ -1,96 +1,125 @@
 ---
+import pagesManifest from '../../public/catalogue/pages.json';
+
 interface Props {
   pdfUrl?: string;
 }
 
 const { pdfUrl = '/catalogue/hedonia-catalogue-2027.pdf' } = Astro.props;
+const pages = pagesManifest.pages as Array<{ file: string; n: number }>;
 ---
 
 <section id="catalogue" class="catalogue" aria-labelledby="catalogue-title">
   <div class="catalogue__head">
-    <h2 id="catalogue-title" class="catalogue__title">Catalogue 2026–2027</h2>
-    <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">Télécharger</a>
+    <div>
+      <h2 id="catalogue-title" class="catalogue__title">Catalogue 2026–2027</h2>
+      <p class="catalogue__status">{pages.length} planches · zoom au tap</p>
+    </div>
+    <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">PDF</a>
   </div>
-  <p class="catalogue__status" data-catalogue-status>Chargement…</p>
-  <div
-    class="catalogue__pages"
-    data-catalogue-root
-    data-pdf-url={pdfUrl}
-    role="region"
-    aria-label="Pages du catalogue Hédonia"
-  >
-    <p class="catalogue__loading" data-catalogue-loading>Rendu des pages…</p>
+
+  <div class="catalogue__rail" data-catalogue-rail>
+    {
+      pages.map((page, index) => (
+        <button
+          type="button"
+          class:list={['catalogue__plate', { 'is-in': index < 3 }]}
+          data-plate
+          data-index={index}
+          data-src={page.file}
+          aria-label={`Ouvrir la planche ${page.n}`}
+        >
+          <img
+            src={page.file}
+            alt={`Hédonia Collection 2027 — planche ${page.n}`}
+            width="1200"
+            height="850"
+            loading={index < 2 ? 'eager' : 'lazy'}
+            decoding="async"
+            draggable="false"
+          />
+        </button>
+      ))
+    }
   </div>
+
+  <dialog class="lightbox" data-lightbox aria-label="Aperçu planche catalogue">
+    <div class="lightbox__frame">
+      <div class="lightbox__bar">
+        <p class="lightbox__label" data-lightbox-label></p>
+        <button type="button" class="lightbox__close" data-lightbox-close aria-label="Fermer">×</button>
+      </div>
+      <button type="button" class="lightbox__nav lightbox__nav--prev" data-lightbox-prev aria-label="Précédent">‹</button>
+      <img class="lightbox__img" data-lightbox-img alt="" />
+      <button type="button" class="lightbox__nav lightbox__nav--next" data-lightbox-next aria-label="Suivant">›</button>
+    </div>
+  </dialog>
+
+  <article class="sr-only" aria-hidden="true">
+    <h3>Paisley Collection 2027</h3>
+    <p>
+      Collection cadeau Hédonia 2027 autour du motif Paisley, avec Valrhona, Weiss, Lakrids by Bülow et Dream of Sweden.
+      Coffrets chocolats, réglisses et truffes — tarifs dès 506 dhs selon grammage et référence catalogue.
+    </p>
+  </article>
 </section>
 
 <script>
-  import * as pdfjs from 'pdfjs-dist';
-  import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+  const plates = [...document.querySelectorAll<HTMLButtonElement>('[data-plate]')];
+  const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+  const img = document.querySelector<HTMLImageElement>('[data-lightbox-img]');
+  const label = document.querySelector<HTMLElement>('[data-lightbox-label]');
+  const closeBtn = document.querySelector<HTMLButtonElement>('[data-lightbox-close]');
+  const prevBtn = document.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
+  const nextBtn = document.querySelector<HTMLButtonElement>('[data-lightbox-next]');
+  const scrollRoot = document.querySelector('.app__scroll');
 
-  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+  let current = 0;
 
-  const root = document.querySelector<HTMLElement>('[data-catalogue-root]');
-  const status = document.querySelector<HTMLElement>('[data-catalogue-status]');
-  const loading = document.querySelector<HTMLElement>('[data-catalogue-loading]');
+  const openAt = (index: number) => {
+    if (!dialog || !img || !label) return;
+    current = (index + plates.length) % plates.length;
+    const plate = plates[current];
+    const src = plate.dataset.src || '';
+    img.src = src;
+    img.alt = plate.querySelector('img')?.alt || '';
+    label.textContent = `${current + 1} / ${plates.length}`;
+    if (!dialog.open) dialog.showModal();
+  };
 
-  if (root) {
-    const url = root.dataset.pdfUrl || '/catalogue/hedonia-catalogue-2027.pdf';
+  const close = () => dialog?.close();
 
-    const renderCatalogue = async () => {
-      try {
-        const pdf = await pdfjs.getDocument({ url, withCredentials: false }).promise;
-        const total = pdf.numPages;
-        if (status) status.textContent = `${total} pages`;
-        loading?.remove();
+  plates.forEach((plate, index) => {
+    plate.addEventListener('click', () => openAt(index));
+  });
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const maxWidth = Math.min(root.clientWidth || 720, 900);
+  closeBtn?.addEventListener('click', close);
+  prevBtn?.addEventListener('click', () => openAt(current - 1));
+  nextBtn?.addEventListener('click', () => openAt(current + 1));
 
-        for (let pageNum = 1; pageNum <= total; pageNum += 1) {
-          const page = await pdf.getPage(pageNum);
-          const unscaled = page.getViewport({ scale: 1 });
-          const scale = (maxWidth / unscaled.width) * dpr;
-          const viewport = page.getViewport({ scale });
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) close();
+  });
 
-          const wrap = document.createElement('article');
-          wrap.className = 'catalogue__page';
-          wrap.setAttribute('aria-label', `Page ${pageNum} sur ${total}`);
+  window.addEventListener('keydown', (event) => {
+    if (!dialog?.open) return;
+    if (event.key === 'Escape') close();
+    if (event.key === 'ArrowLeft') openAt(current - 1);
+    if (event.key === 'ArrowRight') openAt(current + 1);
+  });
 
-          const canvas = document.createElement('canvas');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          canvas.style.width = `${viewport.width / dpr}px`;
-          canvas.style.height = `${viewport.height / dpr}px`;
-          wrap.appendChild(canvas);
-          root.appendChild(wrap);
-
-          const ctx = canvas.getContext('2d', { alpha: false });
-          if (!ctx) continue;
-
-          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-        }
-
-        if (status) status.textContent = `${total} pages`;
-      } catch (error) {
-        console.error(error);
-        if (status) status.textContent = 'Catalogue indisponible';
-        if (loading) {
-          loading.className = 'catalogue__error';
-          loading.innerHTML = `Impossible d’afficher le PDF. <a href="${url}" target="_blank" rel="noopener">Ouvrir le fichier</a>.`;
+  // Reveal motion
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
         }
       }
-    };
+    },
+    { root: scrollRoot, threshold: 0.12, rootMargin: '40px 0px' },
+  );
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          void renderCatalogue();
-        }
-      },
-      { root: document.querySelector('.app__scroll'), rootMargin: '200px 0px' },
-    );
-
-    observer.observe(root);
-  }
+  plates.forEach((plate) => observer.observe(plate));
 </script>
