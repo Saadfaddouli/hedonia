@@ -9,33 +9,26 @@ const { pdfUrl = '/catalogue/hedonia-catalogue-2027.pdf' } = Astro.props;
 const sheets = sheetsManifest.sheets as Array<{ n: number; file: string }>;
 ---
 
-<section id="catalogue" class="heyzine" aria-labelledby="catalogue-title">
-  <div class="heyzine__chrome">
-    <div class="heyzine__titles">
-      <h2 id="catalogue-title" class="heyzine__title">Catalogue 2026–2027</h2>
-      <p class="heyzine__meta">
-        <span data-heyzine-label>1 / {sheets.length}</span>
-        · scroll page à page
-      </p>
+<section id="catalogue" class="book" aria-labelledby="catalogue-title" data-book>
+  <div class="book__chrome" data-book-chrome>
+    <div>
+      <h2 id="catalogue-title" class="book__title">Catalogue 2026–2027</h2>
+      <p class="book__meta"><span data-book-label>1 / {sheets.length}</span> · feuilleter</p>
     </div>
-    <div class="heyzine__actions">
-      <button type="button" class="heyzine__btn" data-heyzine-prev aria-label="Page précédente">‹</button>
-      <button type="button" class="heyzine__btn" data-heyzine-next aria-label="Page suivante">›</button>
-      <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">PDF</a>
-    </div>
+    <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">PDF</a>
   </div>
 
-  <div class="heyzine__stage" data-heyzine-stage tabindex="0" aria-label="Catalogue Hédonia — scroll vertical">
+  <div class="book__pages">
     {
       sheets.map((sheet, index) => (
-        <article class="heyzine__page" data-heyzine-page data-index={index}>
+        <article class="book__leaf" data-book-leaf data-index={index} id={`p${sheet.n}`}>
           <button
             type="button"
-            class="heyzine__shot"
-            data-heyzine-zoom
+            class="book__page"
+            data-book-zoom
             data-src={sheet.file}
             data-index={index}
-            aria-label={`Agrandir la page ${sheet.n}`}
+            aria-label={`Page ${sheet.n} — agrandir`}
           >
             <img
               src={sheet.file}
@@ -52,7 +45,7 @@ const sheets = sheetsManifest.sheets as Array<{ n: number; file: string }>;
     }
   </div>
 
-  <dialog class="lightbox" data-lightbox aria-label="Zoom page catalogue">
+  <dialog class="lightbox" data-lightbox aria-label="Zoom page">
     <div class="lightbox__frame">
       <div class="lightbox__bar">
         <p class="lightbox__label" data-lightbox-label></p>
@@ -66,13 +59,10 @@ const sheets = sheetsManifest.sheets as Array<{ n: number; file: string }>;
 </section>
 
 <script>
-  const stage = document.querySelector<HTMLElement>('[data-heyzine-stage]');
-  const pages = [...document.querySelectorAll<HTMLElement>('[data-heyzine-page]')];
-  const label = document.querySelector<HTMLElement>('[data-heyzine-label]');
-  const prev = document.querySelector<HTMLButtonElement>('[data-heyzine-prev]');
-  const next = document.querySelector<HTMLButtonElement>('[data-heyzine-next]');
-  const zooms = [...document.querySelectorAll<HTMLButtonElement>('[data-heyzine-zoom]')];
-
+  const scroller = document.querySelector<HTMLElement>('.app__scroll');
+  const leaves = [...document.querySelectorAll<HTMLElement>('[data-book-leaf]')];
+  const label = document.querySelector<HTMLElement>('[data-book-label]');
+  const zooms = [...document.querySelectorAll<HTMLButtonElement>('[data-book-zoom]')];
   const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
   const img = document.querySelector<HTMLImageElement>('[data-lightbox-img]');
   const lightLabel = document.querySelector<HTMLElement>('[data-lightbox-label]');
@@ -80,53 +70,25 @@ const sheets = sheetsManifest.sheets as Array<{ n: number; file: string }>;
   const lightPrev = document.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
   const lightNext = document.querySelector<HTMLButtonElement>('[data-lightbox-next]');
 
-  let current = 0;
   let zoomIndex = 0;
 
-  const setLabel = (index: number) => {
-    if (label) label.textContent = `${index + 1} / ${pages.length}`;
-  };
-
-  const goTo = (index: number, behavior: ScrollBehavior = 'smooth') => {
-    const target = pages[(index + pages.length) % pages.length];
-    if (!target || !stage) return;
-    current = Number(target.dataset.index || 0);
-    stage.scrollTo({ top: target.offsetTop, behavior });
-    setLabel(current);
-  };
-
-  prev?.addEventListener('click', () => goTo(current - 1));
-  next?.addEventListener('click', () => goTo(current + 1));
-
-  if (stage) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!visible) return;
-        const index = Number((visible.target as HTMLElement).dataset.index || 0);
-        current = index;
-        setLabel(index);
-      },
-      { root: stage, threshold: 0.6 },
-    );
-    pages.forEach((page) => observer.observe(page));
-
-    stage.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === 'ArrowRight') {
-          event.preventDefault();
-          goTo(current + 1);
-        }
-        if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'ArrowLeft') {
-          event.preventDefault();
-          goTo(current - 1);
-        }
-      },
-    );
+  if (scroller) {
+    scroller.classList.add('app__scroll--book');
   }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const top = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!top || !label) return;
+      const index = Number((top.target as HTMLElement).dataset.index || 0);
+      label.textContent = `${index + 1} / ${leaves.length}`;
+    },
+    { root: scroller, threshold: [0.45, 0.7] },
+  );
+
+  leaves.forEach((leaf) => observer.observe(leaf));
 
   const openZoom = (index: number) => {
     if (!dialog || !img || !lightLabel) return;
@@ -152,6 +114,4 @@ const sheets = sheetsManifest.sheets as Array<{ n: number; file: string }>;
     if (event.key === 'ArrowLeft') openZoom(zoomIndex - 1);
     if (event.key === 'ArrowRight') openZoom(zoomIndex + 1);
   });
-
-  setLabel(0);
 </script>
