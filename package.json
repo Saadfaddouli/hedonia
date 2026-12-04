@@ -8,7 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "catalogue:raster": "node scripts/raster-catalogue.mjs"
+    "catalogue:raster": "node scripts/raster-catalogue.mjs",
+    "catalogue:split": "node scripts/split-catalogue-sheets.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.6.0",

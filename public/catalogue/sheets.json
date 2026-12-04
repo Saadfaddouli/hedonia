@@ -1,0 +1,719 @@
+{
+  "total": 119,
+  "sheets": [
+    {
+      "n": 1,
+      "file": "/catalogue/sheets/sheet-001.jpg",
+      "pdfPage": 2,
+      "side": "L"
+    },
+    {
+      "n": 2,
+      "file": "/catalogue/sheets/sheet-002.jpg",
+      "pdfPage": 2,
+      "side": "R"
+    },
+    {
+      "n": 3,
+      "file": "/catalogue/sheets/sheet-003.jpg",
+      "pdfPage": 3,
+      "side": "L"
+    },
+    {
+      "n": 4,
+      "file": "/catalogue/sheets/sheet-004.jpg",
+      "pdfPage": 3,
+      "side": "R"
+    },
+    {
+      "n": 5,
+      "file": "/catalogue/sheets/sheet-005.jpg",
+      "pdfPage": 4,
+      "side": "L"
+    },
+    {
+      "n": 6,
+      "file": "/catalogue/sheets/sheet-006.jpg",
+      "pdfPage": 4,
+      "side": "R"
+    },
+    {
+      "n": 7,
+      "file": "/catalogue/sheets/sheet-007.jpg",
+      "pdfPage": 5,
+      "side": "L"
+    },
+    {
+      "n": 8,
+      "file": "/catalogue/sheets/sheet-008.jpg",
+      "pdfPage": 5,
+      "side": "R"
+    },
+    {
+      "n": 9,
+      "file": "/catalogue/sheets/sheet-009.jpg",
+      "pdfPage": 6,
+      "side": "L"
+    },
+    {
+      "n": 10,
+      "file": "/catalogue/sheets/sheet-010.jpg",
+      "pdfPage": 6,
+      "side": "R"
+    },
+    {
+      "n": 11,
+      "file": "/catalogue/sheets/sheet-011.jpg",
+      "pdfPage": 7,
+      "side": "L"
+    },
+    {
+      "n": 12,
+      "file": "/catalogue/sheets/sheet-012.jpg",
+      "pdfPage": 7,
+      "side": "R"
+    },
+    {
+      "n": 13,
+      "file": "/catalogue/sheets/sheet-013.jpg",
+      "pdfPage": 8,
+      "side": "L"
+    },
+    {
+      "n": 14,
+      "file": "/catalogue/sheets/sheet-014.jpg",
+      "pdfPage": 8,
+      "side": "R"
+    },
+    {
+      "n": 15,
+      "file": "/catalogue/sheets/sheet-015.jpg",
+      "pdfPage": 9,
+      "side": "L"
+    },
+    {
+      "n": 16,
+      "file": "/catalogue/sheets/sheet-016.jpg",
+      "pdfPage": 9,
+      "side": "R"
+    },
+    {
+      "n": 17,
+      "file": "/catalogue/sheets/sheet-017.jpg",
+      "pdfPage": 10,
+      "side": "L"
+    },
+    {
+      "n": 18,
+      "file": "/catalogue/sheets/sheet-018.jpg",
+      "pdfPage": 10,
+      "side": "R"
+    },
+    {
+      "n": 19,
+      "file": "/catalogue/sheets/sheet-019.jpg",
+      "pdfPage": 11,
+      "side": "L"
+    },
+    {
+      "n": 20,
+      "file": "/catalogue/sheets/sheet-020.jpg",
+      "pdfPage": 11,
+      "side": "R"
+    },
+    {
+      "n": 21,
+      "file": "/catalogue/sheets/sheet-021.jpg",
+      "pdfPage": 12,
+      "side": "L"
+    },
+    {
+      "n": 22,
+      "file": "/catalogue/sheets/sheet-022.jpg",
+      "pdfPage": 12,
+      "side": "R"
+    },
+    {
+      "n": 23,
+      "file": "/catalogue/sheets/sheet-023.jpg",
+      "pdfPage": 13,
+      "side": "L"
+    },
+    {
+      "n": 24,
+      "file": "/catalogue/sheets/sheet-024.jpg",
+      "pdfPage": 13,
+      "side": "R"
+    },
+    {
+      "n": 25,
+      "file": "/catalogue/sheets/sheet-025.jpg",
+      "pdfPage": 14,
+      "side": "L"
+    },
+    {
+      "n": 26,
+      "file": "/catalogue/sheets/sheet-026.jpg",
+      "pdfPage": 14,
+      "side": "R"
+    },
+    {
+      "n": 27,
+      "file": "/catalogue/sheets/sheet-027.jpg",
+      "pdfPage": 15,
+      "side": "L"
+    },
+    {
+      "n": 28,
+      "file": "/catalogue/sheets/sheet-028.jpg",
+      "pdfPage": 15,
+      "side": "R"
+    },
+    {
+      "n": 29,
+      "file": "/catalogue/sheets/sheet-029.jpg",
+      "pdfPage": 16,
+      "side": "L"
+    },
+    {
+      "n": 30,
+      "file": "/catalogue/sheets/sheet-030.jpg",
+      "pdfPage": 16,
+      "side": "R"
+    },
+    {
+      "n": 31,
+      "file": "/catalogue/sheets/sheet-031.jpg",
+      "pdfPage": 17,
+      "side": "L"
+    },
+    {
+      "n": 32,
+      "file": "/catalogue/sheets/sheet-032.jpg",
+      "pdfPage": 17,
+      "side": "R"
+    },
+    {
+      "n": 33,
+      "file": "/catalogue/sheets/sheet-033.jpg",
+      "pdfPage": 18,
+      "side": "L"
+    },
+    {
+      "n": 34,
+      "file": "/catalogue/sheets/sheet-034.jpg",
+      "pdfPage": 18,
+      "side": "R"
+    },
+    {
+      "n": 35,
+      "file": "/catalogue/sheets/sheet-035.jpg",
+      "pdfPage": 19,
+      "side": "L"
+    },
+    {
+      "n": 36,
+      "file": "/catalogue/sheets/sheet-036.jpg",
+      "pdfPage": 19,
+      "side": "R"
+    },
+    {
+      "n": 37,
+      "file": "/catalogue/sheets/sheet-037.jpg",
+      "pdfPage": 20,
+      "side": "L"
+    },
+    {
+      "n": 38,
+      "file": "/catalogue/sheets/sheet-038.jpg",
+      "pdfPage": 20,
+      "side": "R"
+    },
+    {
+      "n": 39,
+      "file": "/catalogue/sheets/sheet-039.jpg",
+      "pdfPage": 21,
+      "side": "L"
+    },
+    {
+      "n": 40,
+      "file": "/catalogue/sheets/sheet-040.jpg",
+      "pdfPage": 21,
+      "side": "R"
+    },
+    {
+      "n": 41,
+      "file": "/catalogue/sheets/sheet-041.jpg",
+      "pdfPage": 22,
+      "side": "L"
+    },
+    {
+      "n": 42,
+      "file": "/catalogue/sheets/sheet-042.jpg",
+      "pdfPage": 22,
+      "side": "R"
+    },
+    {
+      "n": 43,
+      "file": "/catalogue/sheets/sheet-043.jpg",
+      "pdfPage": 23,
+      "side": "L"
+    },
+    {
+      "n": 44,
+      "file": "/catalogue/sheets/sheet-044.jpg",
+      "pdfPage": 23,
+      "side": "R"
+    },
+    {
+      "n": 45,
+      "file": "/catalogue/sheets/sheet-045.jpg",
+      "pdfPage": 24,
+      "side": "L"
+    },
+    {
+      "n": 46,
+      "file": "/catalogue/sheets/sheet-046.jpg",
+      "pdfPage": 24,
+      "side": "R"
+    },
+    {
+      "n": 47,
+      "file": "/catalogue/sheets/sheet-047.jpg",
+      "pdfPage": 25,
+      "side": "L"
+    },
+    {
+      "n": 48,
+      "file": "/catalogue/sheets/sheet-048.jpg",
+      "pdfPage": 25,
+      "side": "R"
+    },
+    {
+      "n": 49,
+      "file": "/catalogue/sheets/sheet-049.jpg",
+      "pdfPage": 26,
+      "side": "L"
+    },
+    {
+      "n": 50,
+      "file": "/catalogue/sheets/sheet-050.jpg",
+      "pdfPage": 26,
+      "side": "R"
+    },
+    {
+      "n": 51,
+      "file": "/catalogue/sheets/sheet-051.jpg",
+      "pdfPage": 27,
+      "side": "L"
+    },
+    {
+      "n": 52,
+      "file": "/catalogue/sheets/sheet-052.jpg",
+      "pdfPage": 27,
+      "side": "R"
+    },
+    {
+      "n": 53,
+      "file": "/catalogue/sheets/sheet-053.jpg",
+      "pdfPage": 28,
+      "side": "L"
+    },
+    {
+      "n": 54,
+      "file": "/catalogue/sheets/sheet-054.jpg",
+      "pdfPage": 28,
+      "side": "R"
+    },
+    {
+      "n": 55,
+      "file": "/catalogue/sheets/sheet-055.jpg",
+      "pdfPage": 29,
+      "side": "L"
+    },
+    {
+      "n": 56,
+      "file": "/catalogue/sheets/sheet-056.jpg",
+      "pdfPage": 29,
+      "side": "R"
+    },
+    {
+      "n": 57,
+      "file": "/catalogue/sheets/sheet-057.jpg",
+      "pdfPage": 30,
+      "side": "L"
+    },
+    {
+      "n": 58,
+      "file": "/catalogue/sheets/sheet-058.jpg",
+      "pdfPage": 30,
+      "side": "R"
+    },
+    {
+      "n": 59,
+      "file": "/catalogue/sheets/sheet-059.jpg",
+      "pdfPage": 31,
+      "side": "L"
+    },
+    {
+      "n": 60,
+      "file": "/catalogue/sheets/sheet-060.jpg",
+      "pdfPage": 31,
+      "side": "R"
+    },
+    {
+      "n": 61,
+      "file": "/catalogue/sheets/sheet-061.jpg",
+      "pdfPage": 32,
+      "side": "L"
+    },
+    {
+      "n": 62,
+      "file": "/catalogue/sheets/sheet-062.jpg",
+      "pdfPage": 32,
+      "side": "R"
+    },
+    {
+      "n": 63,
+      "file": "/catalogue/sheets/sheet-063.jpg",
+      "pdfPage": 33,
+      "side": "L"
+    },
+    {
+      "n": 64,
+      "file": "/catalogue/sheets/sheet-064.jpg",
+      "pdfPage": 33,
+      "side": "R"
+    },
+    {
+      "n": 65,
+      "file": "/catalogue/sheets/sheet-065.jpg",
+      "pdfPage": 34,
+      "side": "L"
+    },
+    {
+      "n": 66,
+      "file": "/catalogue/sheets/sheet-066.jpg",
+      "pdfPage": 34,
+      "side": "R"
+    },
+    {
+      "n": 67,
+      "file": "/catalogue/sheets/sheet-067.jpg",
+      "pdfPage": 35,
+      "side": "L"
+    },
+    {
+      "n": 68,
+      "file": "/catalogue/sheets/sheet-068.jpg",
+      "pdfPage": 35,
+      "side": "R"
+    },
+    {
+      "n": 69,
+      "file": "/catalogue/sheets/sheet-069.jpg",
+      "pdfPage": 36,
+      "side": "L"
+    },
+    {
+      "n": 70,
+      "file": "/catalogue/sheets/sheet-070.jpg",
+      "pdfPage": 36,
+      "side": "R"
+    },
+    {
+      "n": 71,
+      "file": "/catalogue/sheets/sheet-071.jpg",
+      "pdfPage": 37,
+      "side": "L"
+    },
+    {
+      "n": 72,
+      "file": "/catalogue/sheets/sheet-072.jpg",
+      "pdfPage": 37,
+      "side": "R"
+    },
+    {
+      "n": 73,
+      "file": "/catalogue/sheets/sheet-073.jpg",
+      "pdfPage": 38,
+      "side": "L"
+    },
+    {
+      "n": 74,
+      "file": "/catalogue/sheets/sheet-074.jpg",
+      "pdfPage": 38,
+      "side": "R"
+    },
+    {
+      "n": 75,
+      "file": "/catalogue/sheets/sheet-075.jpg",
+      "pdfPage": 39,
+      "side": "L"
+    },
+    {
+      "n": 76,
+      "file": "/catalogue/sheets/sheet-076.jpg",
+      "pdfPage": 39,
+      "side": "R"
+    },
+    {
+      "n": 77,
+      "file": "/catalogue/sheets/sheet-077.jpg",
+      "pdfPage": 40,
+      "side": "L"
+    },
+    {
+      "n": 78,
+      "file": "/catalogue/sheets/sheet-078.jpg",
+      "pdfPage": 40,
+      "side": "R"
+    },
+    {
+      "n": 79,
+      "file": "/catalogue/sheets/sheet-079.jpg",
+      "pdfPage": 41,
+      "side": "L"
+    },
+    {
+      "n": 80,
+      "file": "/catalogue/sheets/sheet-080.jpg",
+      "pdfPage": 41,
+      "side": "R"
+    },
+    {
+      "n": 81,
+      "file": "/catalogue/sheets/sheet-081.jpg",
+      "pdfPage": 42,
+      "side": "L"
+    },
+    {
+      "n": 82,
+      "file": "/catalogue/sheets/sheet-082.jpg",
+      "pdfPage": 42,
+      "side": "R"
+    },
+    {
+      "n": 83,
+      "file": "/catalogue/sheets/sheet-083.jpg",
+      "pdfPage": 43,
+      "side": "L"
+    },
+    {
+      "n": 84,
+      "file": "/catalogue/sheets/sheet-084.jpg",
+      "pdfPage": 43,
+      "side": "R"
+    },
+    {
+      "n": 85,
+      "file": "/catalogue/sheets/sheet-085.jpg",
+      "pdfPage": 44,
+      "side": "L"
+    },
+    {
+      "n": 86,
+      "file": "/catalogue/sheets/sheet-086.jpg",
+      "pdfPage": 44,
+      "side": "R"
+    },
+    {
+      "n": 87,
+      "file": "/catalogue/sheets/sheet-087.jpg",
+      "pdfPage": 45,
+      "side": "L"
+    },
+    {
+      "n": 88,
+      "file": "/catalogue/sheets/sheet-088.jpg",
+      "pdfPage": 45,
+      "side": "R"
+    },
+    {
+      "n": 89,
+      "file": "/catalogue/sheets/sheet-089.jpg",
+      "pdfPage": 46,
+      "side": "L"
+    },
+    {
+      "n": 90,
+      "file": "/catalogue/sheets/sheet-090.jpg",
+      "pdfPage": 46,
+      "side": "R"
+    },
+    {
+      "n": 91,
+      "file": "/catalogue/sheets/sheet-091.jpg",
+      "pdfPage": 47,
+      "side": "L"
+    },
+    {
+      "n": 92,
+      "file": "/catalogue/sheets/sheet-092.jpg",
+      "pdfPage": 47,
+      "side": "R"
+    },
+    {
+      "n": 93,
+      "file": "/catalogue/sheets/sheet-093.jpg",
+      "pdfPage": 48,
+      "side": "L"
+    },
+    {
+      "n": 94,
+      "file": "/catalogue/sheets/sheet-094.jpg",
+      "pdfPage": 48,
+      "side": "R"
+    },
+    {
+      "n": 95,
+      "file": "/catalogue/sheets/sheet-095.jpg",
+      "pdfPage": 49,
+      "side": "L"
+    },
+    {
+      "n": 96,
+      "file": "/catalogue/sheets/sheet-096.jpg",
+      "pdfPage": 49,
+      "side": "R"
+    },
+    {
+      "n": 97,
+      "file": "/catalogue/sheets/sheet-097.jpg",
+      "pdfPage": 50,
+      "side": "L"
+    },
+    {
+      "n": 98,
+      "file": "/catalogue/sheets/sheet-098.jpg",
+      "pdfPage": 50,
+      "side": "R"
+    },
+    {
+      "n": 99,
+      "file": "/catalogue/sheets/sheet-099.jpg",
+      "pdfPage": 51,
+      "side": "L"
+    },
+    {
+      "n": 100,
+      "file": "/catalogue/sheets/sheet-100.jpg",
+      "pdfPage": 51,
+      "side": "R"
+    },
+    {
+      "n": 101,
+      "file": "/catalogue/sheets/sheet-101.jpg",
+      "pdfPage": 52,
+      "side": "L"
+    },
+    {
+      "n": 102,
+      "file": "/catalogue/sheets/sheet-102.jpg",
+      "pdfPage": 52,
+      "side": "R"
+    },
+    {
+      "n": 103,
+      "file": "/catalogue/sheets/sheet-103.jpg",
+      "pdfPage": 53,
+      "side": "L"
+    },
+    {
+      "n": 104,
+      "file": "/catalogue/sheets/sheet-104.jpg",
+      "pdfPage": 53,
+      "side": "R"
+    },
+    {
+      "n": 105,
+      "file": "/catalogue/sheets/sheet-105.jpg",
+      "pdfPage": 54,
+      "side": "L"
+    },
+    {
+      "n": 106,
+      "file": "/catalogue/sheets/sheet-106.jpg",
+      "pdfPage": 54,
+      "side": "R"
+    },
+    {
+      "n": 107,
+      "file": "/catalogue/sheets/sheet-107.jpg",
+      "pdfPage": 55,
+      "side": "L"
+    },
+    {
+      "n": 108,
+      "file": "/catalogue/sheets/sheet-108.jpg",
+      "pdfPage": 55,
+      "side": "R"
+    },
+    {
+      "n": 109,
+      "file": "/catalogue/sheets/sheet-109.jpg",
+      "pdfPage": 56,
+      "side": "L"
+    },
+    {
+      "n": 110,
+      "file": "/catalogue/sheets/sheet-110.jpg",
+      "pdfPage": 56,
+      "side": "R"
+    },
+    {
+      "n": 111,
+      "file": "/catalogue/sheets/sheet-111.jpg",
+      "pdfPage": 57,
+      "side": "L"
+    },
+    {
+      "n": 112,
+      "file": "/catalogue/sheets/sheet-112.jpg",
+      "pdfPage": 57,
+      "side": "R"
+    },
+    {
+      "n": 113,
+      "file": "/catalogue/sheets/sheet-113.jpg",
+      "pdfPage": 58,
+      "side": "L"
+    },
+    {
+      "n": 114,
+      "file": "/catalogue/sheets/sheet-114.jpg",
+      "pdfPage": 58,
+      "side": "R"
+    },
+    {
+      "n": 115,
+      "file": "/catalogue/sheets/sheet-115.jpg",
+      "pdfPage": 59,
+      "side": "L"
+    },
+    {
+      "n": 116,
+      "file": "/catalogue/sheets/sheet-116.jpg",
+      "pdfPage": 59,
+      "side": "R"
+    },
+    {
+      "n": 117,
+      "file": "/catalogue/sheets/sheet-117.jpg",
+      "pdfPage": 60,
+      "side": "L"
+    },
+    {
+      "n": 118,
+      "file": "/catalogue/sheets/sheet-118.jpg",
+      "pdfPage": 60,
+      "side": "R"
+    },
+    {
+      "n": 119,
+      "file": "/catalogue/sheets/sheet-119.jpg",
+      "pdfPage": 61,
+      "side": "full"
+    }
+  ]
+}

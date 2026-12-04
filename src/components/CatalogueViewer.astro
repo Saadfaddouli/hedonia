@@ -1,49 +1,58 @@
 ---
-import pagesManifest from '../../public/catalogue/pages.json';
+import sheetsManifest from '../../public/catalogue/sheets.json';
 
 interface Props {
   pdfUrl?: string;
 }
 
 const { pdfUrl = '/catalogue/hedonia-catalogue-2027.pdf' } = Astro.props;
-const pages = pagesManifest.pages as Array<{ file: string; n: number }>;
+const sheets = sheetsManifest.sheets as Array<{ n: number; file: string }>;
 ---
 
-<section id="catalogue" class="catalogue" aria-labelledby="catalogue-title">
-  <div class="catalogue__head">
-    <div>
-      <h2 id="catalogue-title" class="catalogue__title">Catalogue 2026–2027</h2>
-      <p class="catalogue__status">{pages.length} planches · zoom au tap</p>
+<section id="catalogue" class="heyzine" aria-labelledby="catalogue-title">
+  <div class="heyzine__chrome">
+    <div class="heyzine__titles">
+      <h2 id="catalogue-title" class="heyzine__title">Catalogue 2026–2027</h2>
+      <p class="heyzine__meta">
+        <span data-heyzine-label>1 / {sheets.length}</span>
+        · scroll page à page
+      </p>
     </div>
-    <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">PDF</a>
+    <div class="heyzine__actions">
+      <button type="button" class="heyzine__btn" data-heyzine-prev aria-label="Page précédente">‹</button>
+      <button type="button" class="heyzine__btn" data-heyzine-next aria-label="Page suivante">›</button>
+      <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">PDF</a>
+    </div>
   </div>
 
-  <div class="catalogue__rail" data-catalogue-rail>
+  <div class="heyzine__stage" data-heyzine-stage tabindex="0" aria-label="Catalogue Hédonia — scroll vertical">
     {
-      pages.map((page, index) => (
-        <button
-          type="button"
-          class:list={['catalogue__plate', { 'is-in': index < 3 }]}
-          data-plate
-          data-index={index}
-          data-src={page.file}
-          aria-label={`Ouvrir la planche ${page.n}`}
-        >
-          <img
-            src={page.file}
-            alt={`Hédonia Collection 2027 — planche ${page.n}`}
-            width="1200"
-            height="850"
-            loading={index < 2 ? 'eager' : 'lazy'}
-            decoding="async"
-            draggable="false"
-          />
-        </button>
+      sheets.map((sheet, index) => (
+        <article class="heyzine__page" data-heyzine-page data-index={index}>
+          <button
+            type="button"
+            class="heyzine__shot"
+            data-heyzine-zoom
+            data-src={sheet.file}
+            data-index={index}
+            aria-label={`Agrandir la page ${sheet.n}`}
+          >
+            <img
+              src={sheet.file}
+              alt={`Hédonia Collection 2027 — page ${sheet.n}`}
+              width="1300"
+              height="1300"
+              loading={index < 2 ? 'eager' : 'lazy'}
+              decoding="async"
+              draggable="false"
+            />
+          </button>
+        </article>
       ))
     }
   </div>
 
-  <dialog class="lightbox" data-lightbox aria-label="Aperçu planche catalogue">
+  <dialog class="lightbox" data-lightbox aria-label="Zoom page catalogue">
     <div class="lightbox__frame">
       <div class="lightbox__bar">
         <p class="lightbox__label" data-lightbox-label></p>
@@ -54,72 +63,95 @@ const pages = pagesManifest.pages as Array<{ file: string; n: number }>;
       <button type="button" class="lightbox__nav lightbox__nav--next" data-lightbox-next aria-label="Suivant">›</button>
     </div>
   </dialog>
-
-  <article class="sr-only" aria-hidden="true">
-    <h3>Paisley Collection 2027</h3>
-    <p>
-      Collection cadeau Hédonia 2027 autour du motif Paisley, avec Valrhona, Weiss, Lakrids by Bülow et Dream of Sweden.
-      Coffrets chocolats, réglisses et truffes — tarifs dès 506 dhs selon grammage et référence catalogue.
-    </p>
-  </article>
 </section>
 
 <script>
-  const plates = [...document.querySelectorAll<HTMLButtonElement>('[data-plate]')];
+  const stage = document.querySelector<HTMLElement>('[data-heyzine-stage]');
+  const pages = [...document.querySelectorAll<HTMLElement>('[data-heyzine-page]')];
+  const label = document.querySelector<HTMLElement>('[data-heyzine-label]');
+  const prev = document.querySelector<HTMLButtonElement>('[data-heyzine-prev]');
+  const next = document.querySelector<HTMLButtonElement>('[data-heyzine-next]');
+  const zooms = [...document.querySelectorAll<HTMLButtonElement>('[data-heyzine-zoom]')];
+
   const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
   const img = document.querySelector<HTMLImageElement>('[data-lightbox-img]');
-  const label = document.querySelector<HTMLElement>('[data-lightbox-label]');
+  const lightLabel = document.querySelector<HTMLElement>('[data-lightbox-label]');
   const closeBtn = document.querySelector<HTMLButtonElement>('[data-lightbox-close]');
-  const prevBtn = document.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
-  const nextBtn = document.querySelector<HTMLButtonElement>('[data-lightbox-next]');
-  const scrollRoot = document.querySelector('.app__scroll');
+  const lightPrev = document.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
+  const lightNext = document.querySelector<HTMLButtonElement>('[data-lightbox-next]');
 
   let current = 0;
+  let zoomIndex = 0;
 
-  const openAt = (index: number) => {
-    if (!dialog || !img || !label) return;
-    current = (index + plates.length) % plates.length;
-    const plate = plates[current];
-    const src = plate.dataset.src || '';
-    img.src = src;
-    img.alt = plate.querySelector('img')?.alt || '';
-    label.textContent = `${current + 1} / ${plates.length}`;
+  const setLabel = (index: number) => {
+    if (label) label.textContent = `${index + 1} / ${pages.length}`;
+  };
+
+  const goTo = (index: number, behavior: ScrollBehavior = 'smooth') => {
+    const target = pages[(index + pages.length) % pages.length];
+    if (!target || !stage) return;
+    current = Number(target.dataset.index || 0);
+    stage.scrollTo({ top: target.offsetTop, behavior });
+    setLabel(current);
+  };
+
+  prev?.addEventListener('click', () => goTo(current - 1));
+  next?.addEventListener('click', () => goTo(current + 1));
+
+  if (stage) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+        const index = Number((visible.target as HTMLElement).dataset.index || 0);
+        current = index;
+        setLabel(index);
+      },
+      { root: stage, threshold: 0.6 },
+    );
+    pages.forEach((page) => observer.observe(page));
+
+    stage.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          goTo(current + 1);
+        }
+        if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          goTo(current - 1);
+        }
+      },
+    );
+  }
+
+  const openZoom = (index: number) => {
+    if (!dialog || !img || !lightLabel) return;
+    zoomIndex = (index + zooms.length) % zooms.length;
+    const btn = zooms[zoomIndex];
+    img.src = btn.dataset.src || '';
+    img.alt = btn.querySelector('img')?.alt || '';
+    lightLabel.textContent = `${zoomIndex + 1} / ${zooms.length}`;
     if (!dialog.open) dialog.showModal();
   };
 
-  const close = () => dialog?.close();
-
-  plates.forEach((plate, index) => {
-    plate.addEventListener('click', () => openAt(index));
-  });
-
-  closeBtn?.addEventListener('click', close);
-  prevBtn?.addEventListener('click', () => openAt(current - 1));
-  nextBtn?.addEventListener('click', () => openAt(current + 1));
-
+  zooms.forEach((btn, index) => btn.addEventListener('click', () => openZoom(index)));
+  closeBtn?.addEventListener('click', () => dialog?.close());
+  lightPrev?.addEventListener('click', () => openZoom(zoomIndex - 1));
+  lightNext?.addEventListener('click', () => openZoom(zoomIndex + 1));
   dialog?.addEventListener('click', (event) => {
-    if (event.target === dialog) close();
+    if (event.target === dialog) dialog.close();
   });
 
   window.addEventListener('keydown', (event) => {
     if (!dialog?.open) return;
-    if (event.key === 'Escape') close();
-    if (event.key === 'ArrowLeft') openAt(current - 1);
-    if (event.key === 'ArrowRight') openAt(current + 1);
+    if (event.key === 'Escape') dialog.close();
+    if (event.key === 'ArrowLeft') openZoom(zoomIndex - 1);
+    if (event.key === 'ArrowRight') openZoom(zoomIndex + 1);
   });
 
-  // Reveal motion
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-in');
-          observer.unobserve(entry.target);
-        }
-      }
-    },
-    { root: scrollRoot, threshold: 0.12, rootMargin: '40px 0px' },
-  );
-
-  plates.forEach((plate) => observer.observe(plate));
+  setLabel(0);
 </script>
