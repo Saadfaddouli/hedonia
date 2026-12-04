@@ -1,0 +1,154 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  ogImage?: string;
+  ogType?: string;
+}
+
+const {
+  title,
+  description,
+  canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href.replace(/\/$/, '') || 'https://hedonia.ma' : 'https://hedonia.ma',
+  ogImage = '/images/cover.png',
+  ogType = 'website',
+} = Astro.props;
+
+const siteUrl = Astro.site?.href.replace(/\/$/, '') ?? 'https://hedonia.ma';
+const absoluteOg = new URL(ogImage, siteUrl).href;
+const year = new Date().getFullYear();
+
+const orgJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  '@id': `${siteUrl}/#organization`,
+  name: 'Hédonia Épicerie Fine',
+  alternateName: ['Hedonia', 'The Deli by Hedonia'],
+  url: siteUrl,
+  logo: `${siteUrl}/images/logo.svg`,
+  image: absoluteOg,
+  description,
+  telephone: '+212522208496',
+  email: 'sophiaberrada@hotmail.com',
+  priceRange: '$$$',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: '29 rue Imam Aloussi',
+    addressLocality: 'Casablanca',
+    addressCountry: 'MA',
+  },
+  geo: {
+    '@type': 'GeoCoordinates',
+    latitude: 33.5899,
+    longitude: -7.6263,
+  },
+  openingHoursSpecification: {
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    opens: '09:30',
+    closes: '19:30',
+  },
+  sameAs: [
+    'https://www.instagram.com/hedoniaepiceriefine',
+    'https://www.facebook.com/Hedoniaepiceriefine/',
+    'https://www.threads.com/@hedoniaepiceriefine',
+  ],
+  areaServed: {
+    '@type': 'Country',
+    name: 'Morocco',
+  },
+};
+
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${siteUrl}/#website`,
+  url: siteUrl,
+  name: 'Hédonia Épicerie Fine',
+  description,
+  inLanguage: 'fr-MA',
+  publisher: { '@id': `${siteUrl}/#organization` },
+};
+---
+
+<!doctype html>
+<html lang="fr-MA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="author" content="Hédonia Épicerie Fine" />
+    <meta name="theme-color" content="#b31f24" />
+    <meta name="color-scheme" content="light" />
+    <link rel="canonical" href={canonical === 'https://hedonia.ma/' ? 'https://hedonia.ma' : canonical} />
+    <link rel="alternate" hreflang="fr-MA" href={siteUrl} />
+    <link rel="alternate" hreflang="x-default" href={siteUrl} />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="fr_MA" />
+    <meta property="og:site_name" content="Hédonia Épicerie Fine" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={absoluteOg} />
+    <meta property="og:image:alt" content="Hédonia Épicerie Fine — Collection 2026–2027" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absoluteOg} />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/images/logo-mark.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="preload" as="image" href="/images/cover.png" fetchpriority="high" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(orgJsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />
+  </head>
+  <body>
+    <a class="sr-only" href="#catalogue">Aller au catalogue</a>
+    <slot />
+    <footer class="site-footer">
+      <ul class="socials" aria-label="Réseaux sociaux">
+        <li>
+          <a href="https://www.instagram.com/hedoniaepiceriefine" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.6"></rect>
+              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"></circle>
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle>
+            </svg>
+          </a>
+        </li>
+        <li>
+          <a href="https://www.facebook.com/Hedoniaepiceriefine/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M14 9h3V6h-3c-1.7 0-3 1.3-3 3v2H9v3h2v7h3v-7h2.2l.8-3H14V9z"></path>
+            </svg>
+          </a>
+        </li>
+        <li>
+          <a href="https://www.threads.com/@hedoniaepiceriefine" target="_blank" rel="noopener noreferrer" aria-label="Threads">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12.1 2C7.2 2 4 5.4 4 10.2c0 3.7 1.8 6.3 4.9 7.5-.1-.6-.2-1.5-.1-2.2l.7-3c-.1 0-.3-.1-.4-.1-1.7 0-2.9-1.2-2.9-3.2 0-3.3 2.7-5.9 6.3-5.9 3.1 0 4.8 1.7 4.8 4.2 0 2.5-1.1 4.1-2.8 4.1-.9 0-1.6-.7-1.4-1.6.3-1.1.8-2.3.8-3.1 0-.7-.4-1.3-1.2-1.3-1 0-1.7 1-1.7 2.4 0 .8.3 1.3.3 1.3l-1.1 4.6c-.3 1.3-.1 3 .1 4.1 2 .4 3.6.5 4.7.5 4.9 0 8.1-3.4 8.1-8.2C22.1 5.4 18.9 2 12.1 2z"></path>
+            </svg>
+          </a>
+        </li>
+      </ul>
+      <p class="site-footer__copy">© {year} Hédonia Épicerie Fine — Casablanca</p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hedonia.ma/sitemap-index.xml
+Host: https://hedonia.ma

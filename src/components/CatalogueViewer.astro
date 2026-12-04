@@ -1,0 +1,124 @@
+---
+interface Props {
+  pdfUrl?: string;
+}
+
+const { pdfUrl = '/catalogue/hedonia-catalogue-2027.pdf' } = Astro.props;
+---
+
+<section id="catalogue" class="catalogue" aria-labelledby="catalogue-title">
+  <div class="catalogue__head">
+    <div>
+      <h2 id="catalogue-title" class="catalogue__title">Catalogue 2026–2027</h2>
+      <p class="catalogue__meta">Édition Paisley — scroll pour feuilleter</p>
+    </div>
+    <a class="btn btn--ghost" href={pdfUrl} download="Hedonia-Catalogue-2027.pdf">
+      Télécharger le PDF
+    </a>
+  </div>
+
+  <div class="catalogue__shell">
+    <div class="catalogue__toolbar">
+      <p class="catalogue__status" data-catalogue-status>Chargement du catalogue…</p>
+      <a class="btn btn--primary" href={pdfUrl} target="_blank" rel="noopener noreferrer">
+        Ouvrir plein écran
+      </a>
+    </div>
+    <div
+      class="catalogue__pages"
+      data-catalogue-root
+      data-pdf-url={pdfUrl}
+      role="region"
+      aria-label="Pages du catalogue Hédonia"
+      tabindex="0"
+    >
+      <p class="catalogue__loading" data-catalogue-loading>Rendu des pages en cours…</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import * as pdfjs from 'pdfjs-dist';
+  import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+  const root = document.querySelector<HTMLElement>('[data-catalogue-root]');
+  const status = document.querySelector<HTMLElement>('[data-catalogue-status]');
+  const loading = document.querySelector<HTMLElement>('[data-catalogue-loading]');
+
+  if (root) {
+    const url = root.dataset.pdfUrl || '/catalogue/hedonia-catalogue-2027.pdf';
+
+    const renderCatalogue = async () => {
+      try {
+        const loadingTask = pdfjs.getDocument({
+          url,
+          withCredentials: false,
+        });
+        const pdf = await loadingTask.promise;
+        const total = pdf.numPages;
+
+        if (status) status.textContent = `${total} pages`;
+        loading?.remove();
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const maxWidth = Math.min(root.clientWidth - 8, 900);
+
+        for (let pageNum = 1; pageNum <= total; pageNum += 1) {
+          const page = await pdf.getPage(pageNum);
+          const unscaled = page.getViewport({ scale: 1 });
+          const scale = (maxWidth / unscaled.width) * dpr;
+          const viewport = page.getViewport({ scale });
+
+          const wrap = document.createElement('article');
+          wrap.className = 'catalogue__page';
+          wrap.setAttribute('aria-label', `Page ${pageNum} sur ${total}`);
+
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          canvas.style.width = `${viewport.width / dpr}px`;
+          canvas.style.height = `${viewport.height / dpr}px`;
+
+          wrap.appendChild(canvas);
+          root.appendChild(wrap);
+
+          const ctx = canvas.getContext('2d', { alpha: false });
+          if (!ctx) continue;
+
+          await page.render({
+            canvasContext: ctx,
+            viewport,
+            canvas,
+          }).promise;
+
+          if (status && pageNum % 4 === 0) {
+            status.textContent = `Page ${pageNum} / ${total}`;
+          }
+        }
+
+        if (status) status.textContent = `${total} pages · prêt`;
+      } catch (error) {
+        console.error(error);
+        if (status) status.textContent = 'Catalogue indisponible';
+        if (loading) {
+          loading.className = 'catalogue__error';
+          loading.innerHTML = `Impossible d’afficher le PDF. <a href="${url}" target="_blank" rel="noopener">Ouvrir le fichier</a>.`;
+        }
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          void renderCatalogue();
+        }
+      },
+      { rootMargin: '240px 0px' },
+    );
+
+    observer.observe(root);
+  }
+</script>

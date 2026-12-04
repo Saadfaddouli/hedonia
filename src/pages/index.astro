@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CatalogueViewer from '../components/CatalogueViewer.astro';
+
+const title = 'Hédonia Épicerie Fine | Collection 2026–2027 — Casablanca';
+const description =
+  'Hédonia Épicerie Fine à Casablanca : chocolats fins, coffrets d’exception et collection 2026–2027 avec Valrhona, Weiss, Lakrids by Bülow et Dream of Sweden. Signée Hédonia x Mahi Binebine.';
+---
+
+<BaseLayout title={title} description={description}>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Hédonia Épicerie Fine — accueil">
+      <img class="brand__mark" src="/images/logo-mark.png" alt="" width="64" height="64" />
+      <span class="brand__text">
+        <span class="brand__name">Hédonia</span>
+        <span class="brand__tag">Épicerie fine</span>
+      </span>
+    </a>
+    <a class="nav-cta" href="#catalogue">Catalogue</a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero__eyebrow" id="hero-title">Découvrez la nouvelle Collection 2026–2027</p>
+
+      <figure class="hero__cover">
+        <img
+          src="/images/cover.png"
+          alt="Motif Paisley Hédonia — cacao et ornement pour la collection 2026–2027"
+          width="1200"
+          height="1200"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </figure>
+
+      <p class="hero__lead">
+        Collections d’exception, chocolats fins et coffrets sculptés, façonnées avec les maisons
+        Valrhona, Weiss, Lakrids by Bülow, Dream of Sweden. Signées Hédonia x Mahi Binebine.
+      </p>
+
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#catalogue">Feuilleter le catalogue</a>
+        <a
+          class="btn btn--ghost"
+          href="/catalogue/hedonia-catalogue-2027.pdf"
+          download="Hedonia-Catalogue-2027.pdf"
+        >
+          Télécharger
+        </a>
+      </div>
+    </section>
+
+    <CatalogueViewer />
+
+    <section class="stores" aria-label="Adresses">
+      <div class="stores__grid">
+        <article class="store">
+          <h2 class="store__name">Hédonia Épicerie fine</h2>
+          <p class="store__addr">
+            <a href="https://maps.app.goo.gl/6axujDaNU5cnisn48" target="_blank" rel="noopener noreferrer">
+              29 rue Imam Aloussi
+            </a>
+          </p>
+          <p class="store__city">Casablanca, Maroc</p>
+        </article>
+        <article class="store">
+          <h2 class="store__name">The Deli by Hedonia</h2>
+          <p class="store__addr">
+            <a href="https://maps.app.goo.gl/6axujDaNU5cnisn48" target="_blank" rel="noopener noreferrer">
+              25 rue Imam Aloussi
+            </a>
+          </p>
+          <p class="store__city">Casablanca, Maroc</p>
+        </article>
+      </div>
+      <p class="contact-phone">
+        Tél :
+        <a href="tel:+212522208496">05 22 20 84 96</a>
+        ·
+        <a href="tel:+212661135878">06 61 13 58 78</a>
+      </p>
+    </section>
+  </main>
+</BaseLayout>
