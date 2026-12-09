@@ -3,8 +3,9 @@ import '../styles/global.css';
 import '../styles/boutique.css';
 import '../styles/pages.css';
 import SiteChrome from '../components/shop/SiteChrome';
-import { jsonLd, organizationJsonLd, websiteJsonLd } from '../lib/seo';
+import { absUrl, jsonLd, organizationJsonLd, websiteJsonLd } from '../lib/seo';
 import { BRAND_ASSETS, ENTITY } from '../lib/entity';
+import { mediaUrl } from '../lib/media';
 import { htmlLang, localeHome, localePair, ogLocale, ogLocaleAlternates, type Lang } from '../i18n/locale';
 import { ui } from '../i18n/copy';
 
@@ -32,9 +33,11 @@ const {
   index = true,
 } = Astro.props;
 
-const siteUrl = Astro.site?.href.replace(/\/$/, '') ?? 'https://hedonia.ma';
-const absoluteOg = new URL(ogImage, siteUrl).href;
-const isDefaultOg = ogImage === BRAND_ASSETS.ogDefault || ogImage.endsWith('/og-hedonia.jpg');
+const absoluteOg = absUrl(mediaUrl(ogImage) || ogImage);
+const isDefaultOg =
+  ogImage === BRAND_ASSETS.ogDefault ||
+  ogImage.includes('sheet-009') ||
+  absoluteOg.includes('sheet-009');
 const ogW = isDefaultOg ? BRAND_ASSETS.ogWidth : undefined;
 const ogH = isDefaultOg ? BRAND_ASSETS.ogHeight : undefined;
 const pair = localePair(path);

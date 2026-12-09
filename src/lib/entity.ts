@@ -13,13 +13,13 @@ export const BRAND_ASSETS = {
   icon512: '/images/icon-512.png',
   logoPng: '/images/hedonia-Logo.png',
   logoSvg: '/images/hedonia-Logo.svg',
-  /** Open Graph / WhatsApp / Facebook / X — 1200×630 */
-  ogDefault: '/images/og-hedonia.jpg',
-  ogWidth: 1200,
-  ogHeight: 630,
+  /** Open Graph / WhatsApp — couverture Paisley (triptyque centre, sheet-009) */
+  ogDefault: '/catalogue/sheets/sheet-009.jpg',
+  ogWidth: 900,
+  ogHeight: 1200,
   ogType: 'image/jpeg',
-  /** Carré 1200 — crop WhatsApp / stories */
-  ogSquare: '/images/og-hedonia-square.jpg',
+  /** Même visuel pour crop WhatsApp / stories */
+  ogSquare: '/catalogue/sheets/sheet-009.jpg',
   themeColor: '#b31f24',
   backgroundColor: '#ffffff',
 } as const;
