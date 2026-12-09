@@ -2,16 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CrawlShell from '../../components/seo/CrawlShell.astro';
 import BoutiqueApp from '../../components/shop/BoutiqueApp';
-import { homeItemListJsonLd, allProducts, catalogStats, clip } from '../../lib/seo';
-import { formatPrice } from '../../lib/catalog';
+import { homeItemListJsonLd, allProducts, clip } from '../../lib/seo';
 import '../../styles/boutique.css';
 
 const initialProducts = allProducts();
-const stats = catalogStats();
 const title = 'Hedonia Fine Grocery | New collection 2026-2027 — Casablanca';
 const description = clip(
-  `Fine grocery in Casablanca, 29 rue de l’Imam El Aloussi. The Deli by Hedonia, 25 rue de l’Imam El Aloussi. New collection 2026-2027: ${stats.count} boxes and trays, from ${formatPrice(stats.min, 'en')} to ${formatPrice(stats.max, 'en')}.`,
-  170,
+  'Discover Hedonia’s Paisley 2027 collection: an iconic motif between tradition and modernity, in colours and materials for bold gift boxes',
+  200,
 );
 ---
 

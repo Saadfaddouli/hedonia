@@ -2918,6 +2918,10 @@ body:has(.order--checkout) .cart-scrim {
   top: calc(var(--chrome-h) + 0.75rem);
 }
 
+.pdp__stage-wrap {
+  position: relative;
+}
+
 .pdp__stage {
   appearance: none;
   display: block;
@@ -2929,6 +2933,11 @@ body:has(.order--checkout) .cart-scrim {
   cursor: zoom-in;
   overflow: hidden;
   isolation: isolate;
+}
+
+.pdp__stage.is-static {
+  cursor: default;
+  pointer-events: none;
 }
 
 .pdp__stage-zoom {
@@ -2964,9 +2973,45 @@ body:has(.order--checkout) .cart-scrim {
   user-select: none;
 }
 
-@media (hover: hover) and (pointer: fine) {
+.pdp__zoom-chip {
+  appearance: none;
+  position: absolute;
+  z-index: 2;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgba(20, 20, 20, 0.18);
+  background: rgba(255, 255, 255, 0.92);
+  color: #141414;
+  font-family: var(--font-sans, "Jost", sans-serif);
+  font-size: 0.68rem;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pdp__zoom-chip:hover {
+  border-color: #141414;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
   .pdp__stage.is-lens {
     cursor: crosshair;
+  }
+}
+
+/* Mobile / coarse : jamais de lens scale — image plate. */
+@media (max-width: 900px), (hover: none), (pointer: coarse) {
+  .pdp__stage.is-lens .pdp__stage-zoom,
+  .pdp__stage.is-lens.is-tracking .pdp__stage-zoom {
+    transform: none;
+    transition: none;
+  }
+
+  .pdp__stage {
+    cursor: default;
   }
 }
 
@@ -3206,6 +3251,10 @@ body:has(.order--checkout) .cart-scrim {
   margin-top: 1.6rem;
 }
 
+.pdp__cta-spacer {
+  display: none;
+}
+
 .pdp__qty {
   display: inline-grid;
   grid-template-columns: 2.2rem 2.4rem 2.2rem;
@@ -3407,7 +3456,7 @@ body:has(.order--checkout) .cart-scrim {
 
 @media (max-width: 900px) {
   .pdp {
-    padding: calc(var(--chrome-h) + 0.7rem) 0.85rem 3.5rem;
+    padding: calc(var(--chrome-h) + 0.7rem) 0.85rem calc(6.25rem + env(safe-area-inset-bottom, 0px));
   }
 
   .pdp__grid {
@@ -3423,13 +3472,35 @@ body:has(.order--checkout) .cart-scrim {
     font-size: clamp(1.65rem, 7vw, 2.15rem);
   }
 
+  /* CTA achat sticky bas viewport — toujours à portée. */
   .pdp__cta-row {
-    grid-template-columns: 1fr;
+    position: fixed;
+    z-index: 45;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0.7rem 0.85rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.55rem;
+    background: #fff;
+    border-top: 1px solid rgba(20, 20, 20, 0.12);
+    box-shadow: 0 -0.35rem 1.25rem rgba(20, 20, 20, 0.08);
+  }
+
+  .pdp__cta-spacer {
+    display: block;
+    height: 0.25rem;
   }
 
   .pdp__qty {
-    width: 100%;
-    grid-template-columns: 1fr 1fr 1fr;
+    width: auto;
+    min-width: 7.2rem;
+    grid-template-columns: 2.2rem 2.4rem 2.2rem;
+  }
+
+  .pdp__add-menu {
+    z-index: 46;
   }
 
   .pdp__formats ul,
@@ -3447,6 +3518,15 @@ body:has(.order--checkout) .cart-scrim {
   .pdp__dismiss-mark {
     width: 1.4rem;
     height: 1.4rem;
+  }
+
+  .pdp-zoom__frame {
+    width: 100vw;
+    max-height: 100dvh;
+  }
+
+  .pdp-zoom__frame img {
+    max-height: 100dvh;
   }
 }
 

@@ -2,16 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CrawlShell from '../../components/seo/CrawlShell.astro';
 import BoutiqueApp from '../../components/shop/BoutiqueApp';
-import { homeItemListJsonLd, allProducts, catalogStats, clip } from '../../lib/seo';
-import { formatPrice } from '../../lib/catalog';
+import { homeItemListJsonLd, allProducts, clip } from '../../lib/seo';
 import '../../styles/boutique.css';
 
 const initialProducts = allProducts();
-const stats = catalogStats();
 const title = 'Hedonia Ultramarinos Finos | Nueva colección 2026-2027 — Casablanca';
 const description = clip(
-  `Ultramarinos finos en Casablanca, 29 rue de l’Imam El Aloussi. The Deli by Hedonia, 25 rue de l’Imam El Aloussi. Nueva colección 2026-2027: ${stats.count} estuches y bandejas, de ${formatPrice(stats.min, 'es')} a ${formatPrice(stats.max, 'es')}.`,
-  170,
+  'Descubre la colección paisley 2027 de Hedonia: un motivo icónico entre tradición y modernidad, en colores y materiales para estuches de regalo audaces',
+  200,
 );
 ---
 

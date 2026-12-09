@@ -9,9 +9,17 @@ type Props = {
   lang?: Lang;
 };
 
+function lensAllowed() {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+    window.matchMedia('(min-width: 901px)').matches
+  );
+}
+
 /**
  * Stage = AVIF/WebP/JPG (léger, LCP).
- * Lens + modal zoom = master original (PNG/HQ) — scale 2.2 reste net.
+ * Desktop = lens hover + clic modal. Mobile = image neutre + loupe opt-in.
  */
 export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   const list = shots.filter(Boolean);
@@ -20,6 +28,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   const [lensOn, setLensOn] = useState(false);
   const [tracking, setTracking] = useState(false);
   const [fullReady, setFullReady] = useState(false);
+  const [desktopLens, setDesktopLens] = useState(false);
   const stageRef = useRef<HTMLButtonElement>(null);
   const imgWrapRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef(0);
@@ -29,7 +38,33 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   const v = current ? imageVariants(current) : null;
   const zoomLabel = t.close;
   const openLabel = t.zoom;
-  const useFull = Boolean(v && (lensOn || zoom) && fullReady);
+  const useFull = Boolean(v && (lensOn || zoom) && fullReady && desktopLens);
+
+  useEffect(() => {
+    const sync = () => {
+      const ok = lensAllowed();
+      setDesktopLens(ok);
+      if (!ok) {
+        setTracking(false);
+        setLensOn(false);
+        posRef.current = { x: 50, y: 50 };
+        const el = imgWrapRef.current;
+        if (el) {
+          el.style.setProperty('--zx', '50%');
+          el.style.setProperty('--zy', '50%');
+        }
+      }
+    };
+    sync();
+    const mqHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const mqWide = window.matchMedia('(min-width: 901px)');
+    mqHover.addEventListener('change', sync);
+    mqWide.addEventListener('change', sync);
+    return () => {
+      mqHover.removeEventListener('change', sync);
+      mqWide.removeEventListener('change', sync);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -70,11 +105,8 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
     el.style.setProperty('--zy', `${posRef.current.y}%`);
   };
 
-  const finePointer = () =>
-    typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
   const onMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!finePointer()) return;
+    if (!desktopLens) return;
     const stage = stageRef.current;
     if (!stage) return;
     const rect = stage.getBoundingClientRect();
@@ -91,62 +123,96 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   };
 
   const onEnter = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!finePointer()) return;
+    if (!desktopLens) return;
     setLensOn(true);
     onMove(e);
   };
 
   const onLeave = () => {
+    if (!desktopLens) return;
     setTracking(false);
     setLensOn(false);
     posRef.current = { x: 50, y: 50 };
     applyPos();
   };
 
+  const openZoom = () => setZoom(true);
+
   return (
     <>
       <div className="pdp__gallery">
-        <button
-          ref={stageRef}
-          type="button"
-          className={`pdp__stage${lensOn ? ' is-lens' : ''}${tracking ? ' is-tracking' : ''}${useFull ? ' is-full-res' : ''}`}
-          aria-label={openLabel}
-          onMouseEnter={onEnter}
-          onMouseMove={onMove}
-          onMouseLeave={onLeave}
-          onClick={() => setZoom(true)}
-        >
-          <div ref={imgWrapRef} className="pdp__stage-zoom">
-            {useFull ? (
-              <img
-                src={v.master}
-                alt={alt}
-                width={2000}
-                height={2000}
-                decoding="async"
-                draggable={false}
-              />
-            ) : (
-              <picture>
-                <source srcSet={v.avif} type="image/avif" />
-                <source srcSet={v.webp} type="image/webp" />
-                <img
-                  src={v.display}
-                  alt={alt}
-                  width={1600}
-                  height={1600}
-                  decoding="async"
-                  fetchPriority="high"
-                  draggable={false}
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (v.master && img.src !== v.master) img.src = v.master;
-                  }}
-                />
-              </picture>
-            )}
-          </div>
-        </button>
+        <div className="pdp__stage-wrap">
+          {desktopLens ? (
+            <button
+              ref={stageRef}
+              type="button"
+              className={`pdp__stage${lensOn ? ' is-lens' : ''}${tracking ? ' is-tracking' : ''}${useFull ? ' is-full-res' : ''}`}
+              aria-label={openLabel}
+              onMouseEnter={onEnter}
+              onMouseMove={onMove}
+              onMouseLeave={onLeave}
+              onClick={openZoom}
+            >
+              <div ref={imgWrapRef} className="pdp__stage-zoom">
+                {useFull ? (
+                  <img
+                    src={v.master}
+                    alt={alt}
+                    width={2000}
+                    height={2000}
+                    decoding="async"
+                    draggable={false}
+                  />
+                ) : (
+                  <picture>
+                    <source srcSet={v.avif} type="image/avif" />
+                    <source srcSet={v.webp} type="image/webp" />
+                    <img
+                      src={v.display}
+                      alt={alt}
+                      width={1600}
+                      height={1600}
+                      decoding="async"
+                      fetchPriority="high"
+                      draggable={false}
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (v.master && img.src !== v.master) img.src = v.master;
+                      }}
+                    />
+                  </picture>
+                )}
+              </div>
+            </button>
+          ) : (
+            <div className="pdp__stage is-static" role="img" aria-label={alt}>
+              <div ref={imgWrapRef} className="pdp__stage-zoom">
+                <picture>
+                  <source srcSet={v.avif} type="image/avif" />
+                  <source srcSet={v.webp} type="image/webp" />
+                  <img
+                    src={v.display}
+                    alt={alt}
+                    width={1600}
+                    height={1600}
+                    decoding="async"
+                    fetchPriority="high"
+                    draggable={false}
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (v.master && img.src !== v.master) img.src = v.master;
+                    }}
+                  />
+                </picture>
+              </div>
+            </div>
+          )}
+          {!desktopLens ? (
+            <button type="button" className="pdp__zoom-chip" aria-label={openLabel} onClick={openZoom}>
+              {openLabel}
+            </button>
+          ) : null}
+        </div>
         {list.length > 1 ? (
           <div className="pdp__thumbs" role="tablist" aria-label={lang === 'en' ? 'Views' : 'Vues'}>
             {list.map((src, i) => {

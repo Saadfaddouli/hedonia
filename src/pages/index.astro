@@ -2,16 +2,14 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CrawlShell from '../components/seo/CrawlShell.astro';
 import BoutiqueApp from '../components/shop/BoutiqueApp';
-import { homeItemListJsonLd, allProducts, catalogStats, clip } from '../lib/seo';
-import { formatMad } from '../lib/catalog';
+import { homeItemListJsonLd, allProducts, clip } from '../lib/seo';
 import '../styles/boutique.css';
 
 const initialProducts = allProducts();
-const stats = catalogStats();
 const title = 'Hédonia Épicerie Fine | Nouvelle collection 2026-2027 — Casablanca';
 const description = clip(
-  `Épicerie fine à Casablanca, 29 rue de l’Imam El Aloussi. The Deli by Hedonia, 25 rue de l’Imam El Aloussi. Nouvelle collection 2026-2027 : ${stats.count} coffrets et plateaux, de ${formatMad(stats.min)} à ${formatMad(stats.max)}.`,
-  170,
+  'Découvrez la collection paisley 2027 d’Hedonia : un motif iconique entre tradition et modernité, décliné en couleurs et matières pour des coffrets cadeaux audacieux',
+  200,
 );
 ---
 

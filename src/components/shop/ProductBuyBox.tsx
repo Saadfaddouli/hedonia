@@ -184,6 +184,7 @@ export default function ProductBuyBox({ product, lang = 'fr' }: Props) {
           </button>
         )}
       </div>
+      <div className="pdp__cta-spacer" aria-hidden="true" />
     </div>
   );
 }
