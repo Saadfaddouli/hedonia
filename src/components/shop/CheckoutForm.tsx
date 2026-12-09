@@ -30,6 +30,13 @@ type ReceiptView = {
   totalMad: number;
   phone: string;
   contactName: string;
+  lines: CartLine[];
+  company: string;
+  ice: string;
+  address: string;
+  party: Party;
+  quoteRef: string;
+  paymentMethod: PaymentMethod;
 };
 
 type GeoSpot = {
@@ -132,6 +139,7 @@ function QuoteSheet({
   t,
   canPdf,
   pdfBusy,
+  locked = false,
   onQty,
   onRemove,
   onPayment,
@@ -155,6 +163,7 @@ function QuoteSheet({
   t: ReturnType<typeof ui>;
   canPdf: boolean;
   pdfBusy: boolean;
+  locked?: boolean;
   onQty: (lineId: string, qty: number) => void;
   onRemove: (lineId: string) => void;
   onPayment: (m: PaymentMethod) => void;
@@ -245,23 +254,27 @@ function QuoteSheet({
                 </span>
               </td>
               <td>
-                <div className="quote-a4__qty">
-                  <button type="button" aria-label="−" onClick={() => onQty(line.lineId, line.quantity - 1)}>
-                    −
-                  </button>
+                {locked ? (
                   <span>{line.quantity}</span>
-                  <button type="button" aria-label="+" onClick={() => onQty(line.lineId, line.quantity + 1)}>
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    className="quote-a4__x"
-                    aria-label={t.remove}
-                    onClick={() => onRemove(line.lineId)}
-                  >
-                    ×
-                  </button>
-                </div>
+                ) : (
+                  <div className="quote-a4__qty">
+                    <button type="button" aria-label="−" onClick={() => onQty(line.lineId, line.quantity - 1)}>
+                      −
+                    </button>
+                    <span>{line.quantity}</span>
+                    <button type="button" aria-label="+" onClick={() => onQty(line.lineId, line.quantity + 1)}>
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      className="quote-a4__x"
+                      aria-label={t.remove}
+                      onClick={() => onRemove(line.lineId)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
               </td>
               <td>{moneyMad(line.unitPriceMad * line.quantity)}</td>
             </tr>
@@ -311,6 +324,7 @@ function QuoteSheet({
                 name="payment-quote"
                 value={value}
                 checked={paymentMethod === value}
+                disabled={locked}
                 onChange={() => onPayment(value)}
               />
               <Icon />
@@ -377,6 +391,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReceiptView | null>(null);
+  const [mobileStep, setMobileStep] = useState<'info' | 'doc'>('info');
   const [clubBusy, setClubBusy] = useState(false);
   const [clubDone, setClubDone] = useState(false);
   const [clubErr, setClubErr] = useState<string | null>(null);
@@ -467,38 +482,51 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     window.setTimeout(done, 1500);
   }
 
+  function validateDraft(): string | null {
+    const contactName = name.trim();
+    if (contactName.length < 2) return t.needName;
+    if (!tel || !isValidPhoneNumber(tel)) return t.needPhone;
+    if (needsPlace && address.trim().length < 4) return t.needAddress;
+    if (party === 'company') {
+      if (company.trim().length < 2) return t.needCompany;
+      if (!isIceValid(ice)) return t.needIceFormat;
+      if (!poFile) return t.needPo;
+    }
+    return null;
+  }
+
+  function scrollCheckoutTop() {
+    const desk = document.querySelector('.order__desk') as HTMLElement | null;
+    if (desk) desk.scrollTo({ top: 0, behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goReview() {
+    const err = validateDraft();
+    if (err) {
+      setError(err);
+      return;
+    }
+    setError(null);
+    setMobileStep('doc');
+    scrollCheckoutTop();
+  }
+
   async function onConfirm(e: FormEvent) {
     e.preventDefault();
     if (busy || !lines.length) return;
     setError(null);
 
+    const err = validateDraft();
+    if (err) {
+      setError(err);
+      setMobileStep('info');
+      return;
+    }
+
     const contactName = name.trim();
-    if (contactName.length < 2) {
-      setError(t.needName);
-      return;
-    }
-    if (!tel || !isValidPhoneNumber(tel)) {
-      setError(t.needPhone);
-      return;
-    }
-    if (needsPlace && address.trim().length < 4) {
-      setError(t.needAddress);
-      return;
-    }
-    if (party === 'company') {
-      if (company.trim().length < 2) {
-        setError(t.needCompany);
-        return;
-      }
-      if (!isIceValid(ice)) {
-        setError(t.needIceFormat);
-        return;
-      }
-      if (!poFile) {
-        setError(t.needPo);
-        return;
-      }
-    }
+    const snapLines = lines.map((l) => ({ ...l }));
+    const snapTotal = total;
 
     setBusy(true);
     try {
@@ -511,7 +539,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
       const useGeo = Boolean(geo && needsPlace);
       const result = await submitOrder({
         sessionId: sid,
-        lines,
+        lines: snapLines,
         fulfillment,
         party,
         contactName,
@@ -533,9 +561,16 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
       rememberClubPhone(tel);
       setReceipt({
         ref: result.id,
-        totalMad: result.total_mad || total,
+        totalMad: result.total_mad || snapTotal,
         phone: tel,
         contactName,
+        lines: snapLines,
+        company: party === 'company' ? company.trim() : '',
+        ice: party === 'company' ? iceDigits : '',
+        address: address.trim(),
+        party,
+        quoteRef,
+        paymentMethod,
       });
       setClubDone(readClubJoined());
       clear();
@@ -571,15 +606,56 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
 
   if (receipt) {
     const showClub = clubOfferLive() && Boolean(receipt.phone);
+    const callLine = t.orderDoneCall.replace('{phone}', receipt.phone);
     return (
       <section className="order order--shell order--done order--checkout">
-        <div className="order__checkout order__checkout--narrow">
-          <p className="order__eyebrow">{t.orderEyebrow}</p>
-          <h1>{t.orderDone}</h1>
-          <p className="order__lead">{t.orderDoneLine}</p>
-          <p className="order__hint">
-            {t.orderRef} · {receipt.ref}
-          </p>
+        <div className="order__checkout order__checkout--wide order__done-wrap">
+          <div className="order__success" role="status">
+            <p className="order__success-mark" aria-hidden="true">
+              ✓
+            </p>
+            <h1>{t.orderDone}</h1>
+            <p className="order__success-call">{callLine}</p>
+            <p className="order__hint">
+              {t.orderRef} · {receipt.ref}
+            </p>
+            <div className="order__success-cta">
+              <button type="button" className="order__go order__go--dark" onClick={savePdf} disabled={pdfBusy}>
+                {pdfBusy ? t.savingPdf : t.orderPrint}
+              </button>
+              <button type="button" className="order__go order__go--ghost" onClick={savePdf} disabled={pdfBusy}>
+                {t.orderDownload}
+              </button>
+            </div>
+          </div>
+
+          <div className="order__pay-quote" ref={quoteWrapRef}>
+            <QuoteSheet
+              lang={lang}
+              lines={receipt.lines}
+              total={receipt.totalMad}
+              company={receipt.company}
+              ice={receipt.ice}
+              contactName={receipt.contactName}
+              phone={receipt.phone}
+              address={receipt.address}
+              party={receipt.party}
+              quoteRef={receipt.quoteRef}
+              paymentMethod={receipt.paymentMethod}
+              moneyMad={checkoutMoney.mad}
+              moneyTarget={checkoutMoney.target}
+              fxForeign={checkoutMoney.foreign}
+              fxRateLabel={checkoutMoney.rateLabel}
+              t={t}
+              canPdf
+              pdfBusy={pdfBusy}
+              locked
+              onQty={() => undefined}
+              onRemove={() => undefined}
+              onPayment={() => undefined}
+              onSavePdf={savePdf}
+            />
+          </div>
 
           {showClub ? (
             <div className="order__club">
@@ -645,7 +721,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const esHref = localePath('es', '/commande');
 
   return (
-    <div className="order order--shell order--checkout order--desk">
+    <div className="order order--shell order--checkout order--desk" data-step={mobileStep}>
       <div className="order__desk">
         <header className="order__desk-bar">
           <a className="order__desk-logo" href={home} aria-label="Hédonia">
@@ -669,6 +745,11 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
             </a>
           </nav>
         </header>
+
+        <p className="order__mobile-steps" aria-hidden={mobileStep !== 'info' && mobileStep !== 'doc'}>
+          <span className={mobileStep === 'info' ? 'is-on' : 'is-done'}>1 · {t.orderContact}</span>
+          <span className={mobileStep === 'doc' ? 'is-on' : ''}>2 · {t.orderReview}</span>
+        </p>
 
         <div className="order__desk-split">
           <div className="order__pay-quote" ref={quoteWrapRef}>
@@ -878,10 +959,42 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
 
             {error ? <p className="order__err">{error}</p> : null}
 
-            <button className="order__go" type="submit" disabled={busy}>
+            <button className="order__go order__go--desktop" type="submit" disabled={busy}>
               {busy ? t.sending : t.confirm}
             </button>
+
+            <button className="order__go order__go--mobile-next" type="button" onClick={goReview}>
+              {t.orderNext}
+            </button>
           </form>
+        </div>
+
+        <div className="order__mobile-bar" role="navigation" aria-label={t.orderReview}>
+          {mobileStep === 'doc' ? (
+            <>
+              <button
+                type="button"
+                className="order__text-btn"
+                onClick={() => {
+                  setMobileStep('info');
+                  scrollCheckoutTop();
+                }}
+              >
+                ← {t.orderBackStep}
+              </button>
+              <button
+                type="button"
+                className="order__go order__go--inline"
+                disabled={busy}
+                onClick={() => {
+                  const form = document.querySelector('.order__pay-panel') as HTMLFormElement | null;
+                  form?.requestSubmit();
+                }}
+              >
+                {busy ? t.sending : t.confirm}
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
     </div>
