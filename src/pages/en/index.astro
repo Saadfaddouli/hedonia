@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CrawlShell from '../../components/seo/CrawlShell.astro';
+import BoutiqueApp from '../../components/shop/BoutiqueApp';
+import { homeItemListJsonLd, allProducts, catalogStats, clip } from '../../lib/seo';
+import { formatPrice } from '../../lib/catalog';
+import '../../styles/boutique.css';
+
+const initialProducts = allProducts();
+const stats = catalogStats();
+const title = 'Hedonia Fine Grocery | New collection 2026-2027 — Casablanca';
+const description = clip(
+  `Fine grocery in Casablanca, 29 rue de l’Imam El Aloussi. The Deli by Hedonia, 25 rue de l’Imam El Aloussi. New collection 2026-2027: ${stats.count} boxes and trays, from ${formatPrice(stats.min, 'en')} to ${formatPrice(stats.max, 'en')}.`,
+  170,
+);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical="https://hedonia.ma/en"
+  lang="en"
+  path="/"
+  jsonLd={[homeItemListJsonLd('en')]}
+>
+  <CrawlShell lang="en" />
+  <BoutiqueApp client:load initialProducts={initialProducts} lang="en" />
+</BaseLayout>
+
+<style is:global>
+  html:has(.boutique),
+  body:has(.boutique) {
+    height: 100%;
+    overflow: hidden;
+    background: #fff;
+    background-image: none;
+  }
+</style>

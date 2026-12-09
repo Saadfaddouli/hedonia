@@ -19,9 +19,23 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+.cursor/
 
 # netlify
 .netlify/
 
-# local extraction scratch
-data/
+# catalogue scratch — garder le JSON produits
+data/*
+!data/catalogue-products.json
+
+# extraits lourds / PDF source (pas le site)
+public/catalogue/extracted/
+public/catalogue/extracted-pdfimages/
+public/catalogue/pdf-extract/
+public/catalogue/products-raw/
+public/catalogue/products/
+public/catalogue/pages/
+public/catalogue/sheets/
+public/catalogue/hedonia-catalogue-2027-full.pdf
+public/catalogue/cream-bg.jpg
+public/catalogue/motif-bg.png

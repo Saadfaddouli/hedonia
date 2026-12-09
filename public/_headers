@@ -1,0 +1,9 @@
+/catalogue/products/*
+  Cache-Control: public, max-age=31536000, immutable
+  Accept-CH: DPR, Width, Viewport-Width
+
+/catalogue/extracted/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/images/*
+  Cache-Control: public, max-age=604800

@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NewsletterAside from '../components/house/NewsletterAside';
+import Visit from '../components/house/Visit';
+import { ui } from '../i18n/copy';
+import { localePath, type Lang } from '../i18n/locale';
+import { DELI, ENTITY } from '../lib/entity';
+import { aboutPageJsonLd, breadcrumbJsonLd, clip } from '../lib/seo';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui(lang);
+const home = lang === 'en' ? '/en' : '/';
+const housePath = localePath(lang, '/maison');
+
+const title =
+  lang === 'en'
+    ? 'Hedonia Fine Grocery, 29 rue Imam El Aloussi — The Deli, Casablanca'
+    : 'Hédonia Épicerie Fine, 29 rue Imam El Aloussi — The Deli, Casablanca';
+
+const description = clip(
+  lang === 'en'
+    ? `Hedonia Fine Grocery, ${ENTITY.street}. The Deli by Hedonia, ${DELI.street}, ${ENTITY.locality}. ${DELI.phoneDisplay}. Monday–Saturday, 9:30–19:30.`
+    : `Hédonia Épicerie Fine, ${ENTITY.street}. The Deli by Hedonia, ${DELI.street}, ${ENTITY.locality}. ${DELI.phoneDisplay}. Lundi–samedi, 9 h 30 – 19 h 30.`,
+  170,
+);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={`https://hedonia.ma${housePath}`}
+  lang={lang}
+  path="/maison"
+  jsonLd={[
+    breadcrumbJsonLd([
+      { name: t.catalogue, path: home },
+      { name: t.house, path: housePath },
+    ]),
+    aboutPageJsonLd(lang),
+  ]}
+>
+  <Visit client:load lang={lang} />
+  <NewsletterAside client:load lang={lang} />
+</BaseLayout>
+
+<style is:global>
+  html:has(.visit),
+  body:has(.visit) {
+    height: 100%;
+    overflow: hidden;
+    background: #fff;
+    background-image: none;
+  }
+</style>

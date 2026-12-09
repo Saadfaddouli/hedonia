@@ -1,0 +1,789 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import PhoneInput, { isValidPhoneNumber, type Value as PhoneValue } from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
+import { cartTotalMad, useCartStore, type CartLine } from '../../store/cartStore';
+import { formatPrice } from '../../lib/catalog';
+import { ENTITY, LEGAL } from '../../lib/entity';
+import { ui } from '../../i18n/copy';
+import { localePath, type Lang } from '../../i18n/locale';
+import {
+  submitOrder,
+  uploadPurchaseOrder,
+  type Fulfillment,
+  type Party,
+  type PaymentMethod,
+} from '../../lib/submitOrder';
+
+const TVA_RATE = 0.2;
+/** ICE Maroc : 15 chiffres. */
+const ICE_DIGITS = 15;
+
+type ReceiptView = {
+  ref: string;
+  totalMad: number;
+};
+
+type GeoSpot = {
+  lat: number;
+  lng: number;
+  label: string;
+  km: number;
+};
+
+function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number) {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+function onlyDigits(v: string) {
+  return v.replace(/\D/g, '');
+}
+
+function isIceValid(v: string) {
+  return onlyDigits(v).length === ICE_DIGITS;
+}
+
+function IconPin() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        d="M12 21s6.5-5.2 6.5-10.2A6.5 6.5 0 0 0 5.5 10.8C5.5 15.8 12 21 12 21z"
+      />
+      <circle cx="12" cy="10.5" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function IconBoutique() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        d="M4 10.5 6.2 5h11.6L20 10.5M5 10.5V19h14v-8.5M9.5 19v-4.5h5V19"
+      />
+    </svg>
+  );
+}
+
+function IconCheque() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <rect x="3.5" y="6.5" width="17" height="11" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path fill="none" stroke="currentColor" strokeWidth="1.4" d="M6.5 10.5h7M6.5 13.5h4.5" />
+    </svg>
+  );
+}
+
+function IconWire() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        d="M4 12h12.5M13 8.5 16.5 12 13 15.5M20 7.5v9"
+      />
+    </svg>
+  );
+}
+
+const PAY_ICONS = {
+  onsite: IconBoutique,
+  cheque: IconCheque,
+  transfer: IconWire,
+} as const;
+
+function QuoteSheet({
+  lang,
+  lines,
+  total,
+  company,
+  ice,
+  contactName,
+  phone,
+  address,
+  party,
+  quoteRef,
+  paymentMethod,
+  money,
+  t,
+  canPdf,
+  pdfBusy,
+  onQty,
+  onRemove,
+  onPayment,
+  onSavePdf,
+}: {
+  lang: Lang;
+  lines: CartLine[];
+  total: number;
+  company: string;
+  ice: string;
+  contactName: string;
+  phone: string;
+  address: string;
+  party: Party;
+  quoteRef: string;
+  paymentMethod: PaymentMethod;
+  money: (n: number) => string;
+  t: ReturnType<typeof ui>;
+  canPdf: boolean;
+  pdfBusy: boolean;
+  onQty: (lineId: string, qty: number) => void;
+  onRemove: (lineId: string) => void;
+  onPayment: (m: PaymentMethod) => void;
+  onSavePdf: () => void;
+}) {
+  const now = useMemo(() => new Date(), []);
+  const today = useMemo(
+    () =>
+      new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-MA', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }).format(now),
+    [lang, now],
+  );
+  const time = useMemo(
+    () =>
+      new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-MA', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(now),
+    [lang, now],
+  );
+
+  const ht = total / (1 + TVA_RATE);
+  const tva = total - ht;
+  const docLabel = party === 'company' ? t.quoteTitle : t.orderTitle;
+  const hasClient = Boolean(
+    contactName.trim() ||
+      phone.trim() ||
+      address.trim() ||
+      (party === 'company' && (company.trim() || ice.trim())),
+  );
+
+  return (
+    <article className="quote-a4" aria-label={docLabel}>
+      <header className="quote-a4__head">
+        <img className="quote-a4__logo" src="/images/hedonia-Logo.png" alt="Hédonia" width={160} height={98} />
+        <div className="quote-a4__meta">
+          <p className="quote-a4__k">{docLabel}</p>
+          <p className="quote-a4__ref">{quoteRef}</p>
+          <p>{today}</p>
+          <p className="quote-a4__time">
+            {t.quoteTime} {time}
+          </p>
+        </div>
+      </header>
+
+      <div className={`quote-a4__parties${hasClient ? '' : ' is-solo'}`}>
+        <div>
+          <p className="quote-a4__brand">{ENTITY.name}</p>
+          <p>{LEGAL.street}</p>
+          <p>{LEGAL.locality}</p>
+          {party === 'company' ? (
+            <p className="quote-a4__ids">
+              ICE {LEGAL.ice} · RC {LEGAL.rc} · IF {LEGAL.if}
+            </p>
+          ) : null}
+        </div>
+        {hasClient ? (
+          <div>
+            <p className="quote-a4__k">{party === 'company' ? t.quoteClient : t.orderContact}</p>
+            {party === 'company' && company.trim() ? <p>{company.trim()}</p> : null}
+            {party === 'company' && ice.trim() ? <p>ICE {ice.trim()}</p> : null}
+            {contactName.trim() ? <p>{contactName.trim()}</p> : null}
+            {phone.trim() ? <p>{phone.trim()}</p> : null}
+            {address.trim() ? <p>{address.trim()}</p> : null}
+          </div>
+        ) : null}
+      </div>
+
+      <table className="quote-a4__table">
+        <thead>
+          <tr>
+            <th>{t.quoteItem}</th>
+            <th>{t.qty}</th>
+            <th>{t.totalTtc}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <tr key={line.lineId}>
+              <td>
+                <strong>{line.label}</strong>
+                <span>
+                  {line.collection}
+                  {line.ref ? ` · ${line.ref}` : ''}
+                </span>
+              </td>
+              <td>
+                <div className="quote-a4__qty">
+                  <button type="button" aria-label="−" onClick={() => onQty(line.lineId, line.quantity - 1)}>
+                    −
+                  </button>
+                  <span>{line.quantity}</span>
+                  <button type="button" aria-label="+" onClick={() => onQty(line.lineId, line.quantity + 1)}>
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    className="quote-a4__x"
+                    aria-label={t.remove}
+                    onClick={() => onRemove(line.lineId)}
+                  >
+                    ×
+                  </button>
+                </div>
+              </td>
+              <td>{money(line.unitPriceMad * line.quantity)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="quote-a4__sums">
+        <p>
+          <span>{t.amountHt}</span>
+          <strong>{money(ht)}</strong>
+        </p>
+        <p>
+          <span>{t.amountTva}</span>
+          <strong>{money(tva)}</strong>
+        </p>
+        <p className="quote-a4__total">
+          <span>{t.totalTtc}</span>
+          <strong>{money(total)}</strong>
+        </p>
+      </div>
+
+      <div className="quote-a4__pay" role="radiogroup" aria-label={t.payHow}>
+        {(
+          [
+            ['onsite', t.payOnsite, t.payOnsiteHint],
+            ['cheque', t.payCheque, t.payCheque],
+            ['transfer', t.payTransfer, t.payTransfer],
+          ] as const
+        ).map(([value, full, short]) => {
+          const Icon = PAY_ICONS[value];
+          return (
+            <label
+              key={value}
+              className={`quote-a4__pay-opt${paymentMethod === value ? ' is-on' : ''}`}
+              title={full}
+              aria-label={full}
+            >
+              <input
+                type="radio"
+                name="payment-quote"
+                value={value}
+                checked={paymentMethod === value}
+                onChange={() => onPayment(value)}
+              />
+              <Icon />
+              <span>{short}</span>
+            </label>
+          );
+        })}
+      </div>
+
+      {paymentMethod === 'transfer' ? (
+        <div className="quote-a4__wire">
+          <p className="quote-a4__k">{t.payWireTo}</p>
+          <p>
+            ICE {LEGAL.ice} · RC {LEGAL.rc} · IF {LEGAL.if}
+          </p>
+          <p>
+            {LEGAL.street}, {LEGAL.locality}
+          </p>
+        </div>
+      ) : null}
+
+      <p className="quote-a4__note">{t.shipOffer}</p>
+
+      <button
+        type="button"
+        className="quote-a4__pdf"
+        disabled={!canPdf || pdfBusy}
+        onClick={onSavePdf}
+        title={canPdf ? t.savePdf : t.savePdfNeed}
+      >
+        {pdfBusy ? t.savingPdf : t.savePdf}
+      </button>
+    </article>
+  );
+}
+
+export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
+  const lines = useCartStore((s) => s.lines);
+  const clear = useCartStore((s) => s.clear);
+  const setOpen = useCartStore((s) => s.setOpen);
+  const removeLine = useCartStore((s) => s.removeLine);
+  const setLineQuantity = useCartStore((s) => s.setLineQuantity);
+  const ensureSession = useCartStore((s) => s.ensureSession);
+  const sessionId = useCartStore((s) => s.sessionId);
+  const t = ui(lang);
+  const money = (n: number) => formatPrice(n, lang);
+  const home = lang === 'en' ? '/en' : '/';
+  const quoteWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const [ready, setReady] = useState(false);
+  const [fulfillment, setFulfillment] = useState<Fulfillment>('courier');
+  const [party, setParty] = useState<Party>('person');
+  const [name, setName] = useState('');
+  const [company, setCompany] = useState('');
+  const [ice, setIce] = useState('');
+  const [phone, setPhone] = useState<PhoneValue | undefined>();
+  const [address, setAddress] = useState('');
+  const [cardMessage, setCardMessage] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('onsite');
+  const [poFile, setPoFile] = useState<File | null>(null);
+  const [geo, setGeo] = useState<GeoSpot | null>(null);
+  const [geoBusy, setGeoBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptView | null>(null);
+
+  useEffect(() => {
+    setOpen(false);
+    const finish = () => setReady(true);
+    const unsub = useCartStore.persist.onFinishHydration(finish);
+    if (useCartStore.persist.hasHydrated()) finish();
+    return unsub;
+  }, [setOpen]);
+
+  const total = cartTotalMad(lines);
+  const needsPlace = fulfillment !== 'pickup';
+  const tel = phone?.trim() || '';
+  const canPdf = name.trim().length >= 2 && Boolean(tel) && isValidPhoneNumber(tel);
+  const iceDigits = onlyDigits(ice);
+  const iceSoftInvalid = party === 'company' && iceDigits.length > 0 && iceDigits.length !== ICE_DIGITS;
+
+  const quoteRef = useMemo(() => {
+    const id = sessionId || '00000000';
+    return `H-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+  }, [sessionId]);
+
+  async function locateMe() {
+    if (!navigator.geolocation) {
+      setError(t.locFail);
+      return;
+    }
+    setGeoBusy(true);
+    setError(null);
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+        });
+      });
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const km = haversineKm(lat, lng, ENTITY.lat, ENTITY.lng);
+      let label = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=17`,
+          { headers: { Accept: 'application/json' } },
+        );
+        if (res.ok) {
+          const data = (await res.json()) as {
+            display_name?: string;
+            address?: { road?: string; suburb?: string; city?: string };
+          };
+          const bits = [data.address?.road, data.address?.suburb, data.address?.city || 'Casablanca'].filter(
+            Boolean,
+          );
+          if (bits.length) label = bits.join(', ');
+          else if (data.display_name) label = data.display_name.split(',').slice(0, 3).join(',').trim();
+        }
+      } catch {
+        /* coords label ok */
+      }
+      setAddress(label);
+      setGeo({ lat, lng, label, km });
+    } catch {
+      setError(t.locFail);
+    } finally {
+      setGeoBusy(false);
+    }
+  }
+
+  function savePdf() {
+    if (!canPdf || pdfBusy) return;
+    setPdfBusy(true);
+    const root = quoteWrapRef.current?.querySelector('.quote-a4');
+    if (!root) {
+      setPdfBusy(false);
+      return;
+    }
+    document.body.classList.add('is-quote-print');
+    const done = () => {
+      document.body.classList.remove('is-quote-print');
+      setPdfBusy(false);
+      window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
+    window.print();
+    // fallback si afterprint n’arrive pas
+    window.setTimeout(done, 1500);
+  }
+
+  async function onConfirm(e: FormEvent) {
+    e.preventDefault();
+    if (busy || !lines.length) return;
+    setError(null);
+
+    const contactName = name.trim();
+    if (contactName.length < 2) {
+      setError(t.needName);
+      return;
+    }
+    if (!tel || !isValidPhoneNumber(tel)) {
+      setError(t.needPhone);
+      return;
+    }
+    if (needsPlace && address.trim().length < 4) {
+      setError(t.needAddress);
+      return;
+    }
+    if (party === 'company') {
+      if (company.trim().length < 2) {
+        setError(t.needCompany);
+        return;
+      }
+      if (!isIceValid(ice)) {
+        setError(t.needIceFormat);
+        return;
+      }
+      if (!poFile) {
+        setError(t.needPo);
+        return;
+      }
+    }
+
+    setBusy(true);
+    try {
+      const sid = ensureSession();
+      let purchaseOrderPath: string | null = null;
+      if (party === 'company' && poFile) {
+        purchaseOrderPath = await uploadPurchaseOrder(sid, poFile);
+      }
+
+      const useGeo = Boolean(geo && needsPlace);
+      const result = await submitOrder({
+        sessionId: sid,
+        lines,
+        fulfillment,
+        party,
+        contactName,
+        companyName: party === 'company' ? company.trim() : '',
+        ice: party === 'company' ? iceDigits : '',
+        wantInvoice: party === 'company',
+        phone: tel,
+        placeMode: fulfillment === 'pickup' ? 'shop' : useGeo ? 'geo' : 'address',
+        addressLine: address.trim(),
+        city: 'Casablanca',
+        lat: useGeo && geo ? geo.lat : null,
+        lng: useGeo && geo ? geo.lng : null,
+        placeLabel: useGeo && geo ? geo.label : quoteRef,
+        cardMessage: cardMessage.trim(),
+        paymentMethod,
+        purchaseOrderPath,
+      });
+
+      setReceipt({ ref: result.id, totalMad: result.total_mad || total });
+      clear();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.sendFail);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!ready) return <div className="order order--shell" aria-hidden />;
+
+  if (receipt) {
+    return (
+      <section className="order order--shell order--done order--checkout">
+        <div className="order__checkout order__checkout--narrow">
+          <p className="order__eyebrow">{t.orderEyebrow}</p>
+          <h1>{t.orderDone}</h1>
+          <p className="order__lead">{t.orderDoneLine}</p>
+          <p className="order__hint">
+            {t.orderRef} · {receipt.ref}
+          </p>
+          <a className="order__back" href={home}>
+            {t.catalogue}
+          </a>
+        </div>
+      </section>
+    );
+  }
+
+  if (!lines.length) {
+    return (
+      <section className="order order--shell order--empty order--checkout">
+        <div className="order__checkout order__checkout--narrow">
+          <a className="order__back-link" href={home}>
+            ← {t.continueShopping}
+          </a>
+          <h1>{t.orderTitle}</h1>
+          <p className="order__lead">{t.empty}</p>
+          <a className="order__back" href={home}>
+            {t.catalogue}
+          </a>
+        </div>
+      </section>
+    );
+  }
+
+  const mapSrc = geo
+    ? `https://staticmap.openstreetmap.de/staticmap.php?center=${geo.lat},${geo.lng}&zoom=14&size=920x360&maptype=mapnik&markers=${geo.lat},${geo.lng},red-pushpin`
+    : null;
+  const kmLabel = geo ? (geo.km < 10 ? geo.km.toFixed(1) : String(Math.round(geo.km))) : '';
+
+  const frHref = localePath('fr', '/commande');
+  const enHref = localePath('en', '/commande');
+
+  return (
+    <div className="order order--shell order--checkout order--desk">
+      <div className="order__desk">
+        <header className="order__desk-bar">
+          <a className="order__desk-logo" href={home} aria-label="Hédonia">
+            <img src="/images/hedonia-Logo.png" alt="Hédonia" width="120" height="74" />
+          </a>
+          <a className="order__back-link order__back-link--desk" href={home}>
+            ← {t.continueShopping}
+          </a>
+          <nav className="order__desk-lang" aria-label={lang === 'en' ? 'Language' : 'Langue'}>
+            <a href={frHref} hrefLang="fr-MA" aria-current={lang === 'fr' ? 'page' : undefined}>
+              FR
+            </a>
+            <a href={enHref} hrefLang="en" aria-current={lang === 'en' ? 'page' : undefined}>
+              EN
+            </a>
+          </nav>
+        </header>
+
+        <div className="order__desk-split">
+          <div className="order__pay-quote" ref={quoteWrapRef}>
+            <QuoteSheet
+              lang={lang}
+              lines={lines}
+              total={total}
+              company={company}
+              ice={iceDigits}
+              contactName={name}
+              phone={tel}
+              address={address}
+              party={party}
+              quoteRef={quoteRef}
+              paymentMethod={paymentMethod}
+              money={money}
+              t={t}
+              canPdf={canPdf}
+              pdfBusy={pdfBusy}
+              onQty={setLineQuantity}
+              onRemove={removeLine}
+              onPayment={setPaymentMethod}
+              onSavePdf={savePdf}
+            />
+          </div>
+
+          <form className="order__pay-panel" onSubmit={onConfirm}>
+            <div className="order__party" role="radiogroup" aria-label={t.forWhom}>
+              {(
+                [
+                  ['person', t.person],
+                  ['company', t.company],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value} className={`order__party-opt${party === value ? ' is-on' : ''}`}>
+                  <input
+                    type="radio"
+                    name="party"
+                    value={value}
+                    checked={party === value}
+                    onChange={() => {
+                      setParty(value);
+                      setPaymentMethod(value === 'company' ? 'transfer' : 'onsite');
+                      if (value === 'company') {
+                        setName('');
+                        setCardMessage('');
+                      }
+                    }}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+
+            <div className="order__pillrow" role="radiogroup" aria-label={t.receive}>
+              {(
+                [
+                  ['courier', t.modeCourier],
+                  ['pickup', t.modePickup],
+                  ['parcel', t.modeParcel],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value} className={`order__pill${fulfillment === value ? ' is-on' : ''}`}>
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    value={value}
+                    checked={fulfillment === value}
+                    onChange={() => setFulfillment(value)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+
+            <div className="order__fields order__fields--desk">
+              {party === 'company' ? (
+                <>
+                  <label className="order__field">
+                    <span>{t.fieldCompany}</span>
+                    <input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" />
+                  </label>
+                  <label className={`order__field${iceSoftInvalid ? ' is-invalid' : ''}`}>
+                    <span>{t.fieldIce}</span>
+                    <input
+                      value={ice}
+                      inputMode="numeric"
+                      maxLength={ICE_DIGITS + 4}
+                      onChange={(e) => setIce(onlyDigits(e.target.value).slice(0, ICE_DIGITS))}
+                      placeholder={`${ICE_DIGITS} chiffres`}
+                    />
+                    {iceSoftInvalid ? <em className="order__field-hint">{t.needIceFormat}</em> : null}
+                  </label>
+                </>
+              ) : null}
+
+              <label className="order__field">
+                <span>{party === 'company' ? t.orderContact : t.fieldName}</span>
+                <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+              </label>
+
+              <label className="order__field">
+                <span>{t.fieldPhone}</span>
+                <PhoneInput
+                  international
+                  defaultCountry="MA"
+                  countryCallingCodeEditable={false}
+                  value={phone}
+                  onChange={setPhone}
+                  className="order__phone"
+                />
+              </label>
+
+              {needsPlace ? (
+                <div className="order__field order__field--addr">
+                  <span>{t.fieldAddress}</span>
+                  <div className="order__addr-row">
+                    <input
+                      value={address}
+                      onChange={(e) => {
+                        setAddress(e.target.value);
+                        setGeo(null);
+                      }}
+                      autoComplete="street-address"
+                      placeholder="Casablanca"
+                    />
+                    <button
+                      type="button"
+                      className="order__locate"
+                      onClick={() => void locateMe()}
+                      disabled={geoBusy}
+                      aria-label={t.useLocation}
+                      title={t.useLocation}
+                    >
+                      <IconPin />
+                    </button>
+                  </div>
+                  {geo ? (
+                    <div className="order__geo">
+                      <div className="order__geo-map">
+                        {mapSrc ? <img src={mapSrc} alt="" width={920} height={360} /> : null}
+                      </div>
+                      <div className="order__geo-route">
+                        <img
+                          className="order__geo-logo"
+                          src="/images/hedonia-Logo.png"
+                          alt=""
+                          width={28}
+                          height={28}
+                        />
+                        <span className="order__geo-arrow" aria-hidden="true">
+                          →
+                        </span>
+                        <div className="order__geo-to">
+                          <p>{geo.label}</p>
+                          <p className="order__geo-km">{kmLabel} km</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="order__hint order__hint--inline">
+                  {ENTITY.street} · {ENTITY.locality}
+                </p>
+              )}
+
+              {party === 'person' ? (
+                <label className="order__field order__field--message">
+                  <span>{t.fieldMessage}</span>
+                  <textarea
+                    value={cardMessage}
+                    onChange={(e) => setCardMessage(e.target.value)}
+                    placeholder={t.fieldMessageHint}
+                    rows={4}
+                  />
+                </label>
+              ) : (
+                <label className="order__field order__field--file">
+                  <span>
+                    {t.poUpload}
+                    <i aria-hidden="true"> *</i>
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,image/jpeg,image/png,image/webp"
+                    onChange={(e) => setPoFile(e.target.files?.[0] || null)}
+                    required
+                  />
+                  <em>{poFile ? poFile.name : t.poUploadHint}</em>
+                  <p className="order__po-hint">
+                    {t.poHint.replace('{ref}', quoteRef).replace('{total}', money(total))}
+                  </p>
+                </label>
+              )}
+            </div>
+
+            {error ? <p className="order__err">{error}</p> : null}
+
+            <button className="order__go" type="submit" disabled={busy}>
+              {busy ? t.sending : t.confirm}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

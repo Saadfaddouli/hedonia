@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CheckoutForm from '../../components/shop/CheckoutForm';
+---
+
+<BaseLayout
+  title="Bag — Hedonia Fine Grocery"
+  description="Hedonia bag: nearby courier, shop collection, or parcel — total incl. tax."
+  canonical="https://hedonia.ma/en/commande"
+  lang="en"
+  path="/commande"
+  index={false}
+>
+  <CheckoutForm client:load lang="en" />
+</BaseLayout>

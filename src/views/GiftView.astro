@@ -1,0 +1,187 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HouseLine from '../components/seo/HouseLine.astro';
+import { BUDGET_EN, OCCASION_EN, plateFor, ui } from '../i18n/copy';
+import { localePath, type Lang } from '../i18n/locale';
+import { formatPrice, pricePhrase } from '../lib/catalog';
+import {
+  BUDGETS,
+  OCCASIONS,
+  allProducts,
+  breadcrumbJsonLd,
+  catalogStats,
+  clip,
+  collectionPath,
+  faqJsonLd,
+  pickSpread,
+  productPath,
+  productsInFamilies,
+} from '../lib/seo';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui(lang);
+const stats = catalogStats();
+const products = allProducts();
+const min = formatPrice(stats.min, lang);
+const max = formatPrice(stats.max, lang);
+const home = lang === 'en' ? '/en' : '/';
+const giftPath = localePath(lang, '/idees-cadeaux');
+
+const title =
+  lang === 'en'
+    ? 'Gift ideas, 2027 Collection — Hedonia Casablanca'
+    : 'Idées cadeaux Collection 2027 — Hédonia Casablanca';
+
+const description = clip(
+  lang === 'en'
+    ? `Hedonia gifts from ${min} to ${max}: Ramadan, the object that stays, the red signature, a company hamper. 29 rue de l’Imam El Aloussi, and The Deli at 25.`
+    : `Cadeaux Hédonia de ${min} à ${max} : Ramadan, objet qui reste, signature rouge, coffret d’entreprise. 29 rue de l’Imam El Aloussi, et The Deli au 25.`,
+  170,
+);
+
+const occasions = OCCASIONS.map((occasion) => {
+  const en = OCCASION_EN[occasion.id];
+  return {
+    ...occasion,
+    title: lang === 'en' && en ? en.title : occasion.title,
+    line: lang === 'en' && en ? en.line : occasion.line,
+    picks: pickSpread(productsInFamilies(occasion.families)),
+  };
+});
+
+const bands = BUDGETS.map((band) => {
+  const list = products.filter((p) => p.price_min_mad != null && band.test(p.price_min_mad));
+  return {
+    ...band,
+    label: lang === 'en' ? BUDGET_EN[band.id] || band.label : band.label,
+    count: list.length,
+    picks: pickSpread(list, 4),
+  };
+});
+
+const faqs =
+  lang === 'en'
+    ? [
+        {
+          q: 'What budget for a Hedonia gift?',
+          a: `From ${min} for a signature case to ${max} for the Private Collection. Four steps: up to MAD 500, MAD 500 to 1,500, MAD 1,500 to 4,000, above MAD 4,000.`,
+        },
+        {
+          q: 'What to give for Ramadan?',
+          a: 'Clair de Lune, the crescent edition, and ART Collection, The Peacock and the Feather. Trays, coupes and sinias filled with chocolates, for the f’tour table.',
+        },
+        {
+          q: 'What to give a company?',
+          a: 'Fine-grocery hampers, ordered by budget: teas, coffees, foie gras, sweets of the East. For a rarer gift, the Private Collection in leather and raffia.',
+        },
+        {
+          q: 'Does the box stay?',
+          a: 'Yes. The 2027 Collection is drawn so the object — box, tray or coupe — remains after the last bite.',
+        },
+      ]
+    : [
+        {
+          q: 'Quel budget pour un cadeau Hédonia ?',
+          a: `De ${min} pour un étui signature à ${max} pour la Collection Privée. Quatre paliers : jusqu’à 500 MAD, 500 à 1 500, 1 500 à 4 000, au-delà de 4 000.`,
+        },
+        {
+          q: 'Que offrir pour le Ramadan ?',
+          a: 'Clair de Lune, édition au croissant, et ART Collection Le Paon et la Plume. Plateaux, coupes et sinias garnis de chocolats, pour la table de f’tour.',
+        },
+        {
+          q: 'Que offrir à une entreprise ?',
+          a: 'Les coffrets d’épicerie fine, classés par budget : thés, cafés, foie gras, douceurs d’Orient. Pour un cadeau plus rare, la Collection Privée en cuir et raphia.',
+        },
+        {
+          q: 'Le coffret se garde-t-il ?',
+          a: 'Oui. La Collection 2027 est dessinée pour que l’objet — boîte, plateau, coupe — reste après la dernière bouchée.',
+        },
+      ];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={`https://hedonia.ma${giftPath}`}
+  lang={lang}
+  path="/idees-cadeaux"
+  jsonLd={[
+    breadcrumbJsonLd([
+      { name: t.catalogue, path: home },
+      { name: t.gift, path: giftPath },
+    ]),
+    faqJsonLd(faqs),
+  ]}
+>
+  <article class="page">
+    <p class="page__crumb"><a href={home}>{t.catalogue}</a> / {t.gift}</p>
+    <h1>{t.gift}</h1>
+    <p>
+      {
+        lang === 'en'
+          ? `2027 Collection, ${stats.count} pieces, from ${min} to ${max}. Choose by occasion or by budget. Prices are catalogue prices, in Moroccan dirhams.`
+          : `Collection 2027, ${stats.count} pièces, de ${min} à ${max}. Le choix se fait par occasion ou par budget. Les prix sont ceux du catalogue, en dirhams.`
+      }
+    </p>
+    <HouseLine lang={lang} />
+
+    {
+      occasions.map((occasion) => (
+        <section>
+          <h2>{occasion.title}</h2>
+          <p>
+            {occasion.line}{' '}
+            {occasion.families.map((id, i) => (
+              <>
+                {i ? ', ' : ''}
+                <a href={collectionPath(id, lang)}>{plateFor(id, lang)?.nav || id}</a>
+              </>
+            ))}{'.'}
+          </p>
+          <ul>
+            {occasion.picks.map((product) => (
+              <li>
+                <a href={productPath(product.id, lang)}>
+                  {product.name}
+                  {product.format ? ` · ${product.format}` : ''}
+                </a>
+                <span>{pricePhrase(product, lang)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    <h2>{t.byBudget}</h2>
+    {
+      bands.map((band) => (
+        <section>
+          <h2>{band.label}</h2>
+          <p>{t.inRange(band.count)}</p>
+          <ul>
+            {band.picks.map((product) => (
+              <li>
+                <a href={productPath(product.id, lang)}>{product.name}</a>
+                <span>{pricePhrase(product, lang)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+
+    {
+      faqs.map((faq) => (
+        <section>
+          <h2>{faq.q}</h2>
+          <p>{faq.a}</p>
+        </section>
+      ))
+    }
+  </article>
+</BaseLayout>

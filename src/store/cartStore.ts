@@ -1,0 +1,151 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { HedoniaProduct, PricePackage } from '../lib/catalog';
+import { packageLabel } from '../lib/catalog';
+import { syncCartToSupabase } from '../lib/cartSync';
+
+export type CartLine = {
+  lineId: string;
+  productId: string;
+  priceLevelId: number | null;
+  priceLevel: number;
+  quantity: number;
+  label: string;
+  packageLabel: string;
+  unitPriceMad: number;
+  collection: string;
+  pageImage: string | null;
+  ref: string;
+};
+
+type CartState = {
+  sessionId: string | null;
+  lines: CartLine[];
+  isOpen: boolean;
+  syncBusy: boolean;
+  lastSyncError: string | null;
+  setOpen: (open: boolean) => void;
+  toggleOpen: () => void;
+  clear: () => void;
+  ensureSession: () => string;
+  removeLine: (lineId: string) => void;
+  setLineQuantity: (lineId: string, quantity: number) => void;
+  addProduct: (
+    product: HedoniaProduct,
+    pkg: PricePackage,
+    quantity?: number,
+    options?: { openCart?: boolean },
+  ) => void;
+  scheduleSync: () => void;
+};
+
+function newId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      sessionId: null,
+      lines: [],
+      isOpen: false,
+      syncBusy: false,
+      lastSyncError: null,
+
+      setOpen: (isOpen) => set({ isOpen }),
+      toggleOpen: () => set({ isOpen: !get().isOpen }),
+      clear: () => {
+        set({ lines: [] });
+        get().scheduleSync();
+      },
+
+      ensureSession: () => {
+        let id = get().sessionId;
+        if (!id) {
+          id = newId();
+          set({ sessionId: id });
+        }
+        return id;
+      },
+
+      removeLine: (lineId) => {
+        set({ lines: get().lines.filter((l) => l.lineId !== lineId) });
+        get().scheduleSync();
+      },
+
+      setLineQuantity: (lineId, quantity) => {
+        const q = Math.max(1, Math.min(99, Math.floor(quantity)));
+        set({
+          lines: get().lines.map((l) => (l.lineId === lineId ? { ...l, quantity: q } : l)),
+        });
+        get().scheduleSync();
+      },
+
+      addProduct: (product, pkg, quantity = 1, options) => {
+        get().ensureSession();
+        const q = Math.max(1, Math.min(99, quantity));
+        const key = `${product.id}::${pkg.price_level}::${pkg.price_mad}`;
+        const lines = [...get().lines];
+        const idx = lines.findIndex(
+          (l) =>
+            l.productId === product.id &&
+            l.priceLevel === pkg.price_level &&
+            l.unitPriceMad === pkg.price_mad,
+        );
+        const pkgTxt = packageLabel(pkg);
+        const label = [product.name, product.format, pkgTxt].filter(Boolean).join(' · ');
+
+        if (idx >= 0) {
+          lines[idx] = { ...lines[idx], quantity: Math.min(99, lines[idx].quantity + q) };
+        } else {
+          lines.push({
+            lineId: newId(),
+            productId: product.id,
+            priceLevelId: pkg.id ?? null,
+            priceLevel: pkg.price_level,
+            quantity: q,
+            label,
+            packageLabel: pkgTxt,
+            unitPriceMad: pkg.price_mad,
+            collection: product.collection,
+            pageImage: product.page_image,
+            ref: product.ref,
+          });
+        }
+        // Ne pas ouvrir le tiroir par défaut — feedback CTA à la place (expérience continue).
+        set({ lines, isOpen: options?.openCart === true ? true : get().isOpen });
+        get().scheduleSync();
+      },
+
+      scheduleSync: () => {
+        if (syncTimer) clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+          const { sessionId, lines } = get();
+          if (!sessionId) return;
+          set({ syncBusy: true, lastSyncError: null });
+          void syncCartToSupabase(sessionId, lines)
+            .then(() => set({ syncBusy: false, lastSyncError: null }))
+            .catch((e: Error) =>
+              set({ syncBusy: false, lastSyncError: e.message || 'Sync panier échouée' }),
+            );
+        }, 400);
+      },
+    }),
+    {
+      name: 'hedonia-cart-v1',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s) => ({ sessionId: s.sessionId, lines: s.lines }),
+    },
+  ),
+);
+
+export function cartTotalMad(lines: CartLine[]): number {
+  return lines.reduce((sum, l) => sum + l.unitPriceMad * l.quantity, 0);
+}
+
+export function cartCount(lines: CartLine[]): number {
+  return lines.reduce((sum, l) => sum + l.quantity, 0);
+}

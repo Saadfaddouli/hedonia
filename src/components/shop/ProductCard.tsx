@@ -1,0 +1,501 @@
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import type { HedoniaProduct, PricePackage } from '../../lib/catalog';
+import { formatPrice, packageLabel, productShots } from '../../lib/catalog';
+import { imageAlt, ui } from '../../i18n/copy';
+import { localePath, type Lang } from '../../i18n/locale';
+import { useCartStore } from '../../store/cartStore';
+import { useAddFeedback } from '../../hooks/useAddFeedback';
+
+function isProductPixel(r: number, g: number, b: number, a: number) {
+  if (a < 24) return false;
+  const dr = r - 244;
+  const dg = g - 236;
+  const db = b - 225;
+  return dr * dr + dg * dg + db * db > 26 * 26;
+}
+
+/** Corde longue = le sujet est tranché net, pas un bord naturel. */
+function placeShot(img: HTMLImageElement) {
+  const target = (img.closest('.product__visual') as HTMLElement | null) || img;
+  const sample = 160;
+  const canvas = document.createElement('canvas');
+  canvas.width = sample;
+  canvas.height = sample;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx || !img.naturalWidth) return;
+  try {
+    ctx.drawImage(img, 0, 0, sample, sample);
+  } catch {
+    return;
+  }
+  ctx.clearRect(0, 0, sample, sample);
+  ctx.drawImage(img, 0, 0, sample, sample);
+  let data: Uint8ClampedArray;
+  try {
+    data = ctx.getImageData(0, 0, sample, sample).data;
+  } catch {
+    return;
+  }
+  const col = new Array<number>(sample).fill(0);
+  const row = new Array<number>(sample).fill(0);
+  for (let y = 0; y < sample; y++) {
+    for (let x = 0; x < sample; x++) {
+      const i = (y * sample + x) * 4;
+      if (!isProductPixel(data[i], data[i + 1], data[i + 2], data[i + 3])) continue;
+      col[x]++;
+      row[y]++;
+    }
+  }
+  const first = (arr: number[]) => arr.findIndex((v) => v > 0);
+  const last = (arr: number[]) => {
+    for (let i = arr.length - 1; i >= 0; i--) if (arr[i] > 0) return i;
+    return -1;
+  };
+  target.classList.remove(
+    'is-full',
+    'is-strip',
+    'is-crop',
+    'is-crop-l',
+    'is-crop-r',
+    'is-crop-t',
+    'is-crop-b',
+    'is-bleed-l',
+    'is-bleed-r',
+    'is-bleed-t',
+    'is-bleed-b',
+  );
+  for (const key of ['--gap-l', '--gap-r', '--gap-t', '--gap-b', '--band', '--focus', '--aspect']) {
+    target.style.removeProperty(key);
+  }
+  const fl = first(col);
+  const fr = last(col);
+  const ft = first(row);
+  const fb = last(row);
+  if (fr < 0) return;
+  const spanX = fr - fl + 1;
+  const spanY = fb - ft + 1;
+  const band = spanY / sample;
+  const sideCut = col[fl] / spanY >= 0.32 && col[fr] / spanY >= 0.32;
+  if (spanX / sample >= 0.7 && band <= 0.55 && sideCut) {
+    target.classList.add('is-strip');
+    target.style.setProperty('--gap-t', (ft / sample).toFixed(3));
+    target.style.setProperty('--gap-b', ((sample - 1 - fb) / sample).toFixed(3));
+    target.style.setProperty('--band', band.toFixed(3));
+    target.style.setProperty('--focus', ((ft + fb) / 2 / sample).toFixed(3));
+    target.style.setProperty('--aspect', (img.naturalWidth / img.naturalHeight).toFixed(4));
+    return;
+  }
+  const cuts = [
+    { side: 'l', chord: col[fl] / spanY, gap: fl / sample },
+    { side: 'r', chord: col[fr] / spanY, gap: (sample - 1 - fr) / sample },
+    { side: 't', chord: row[ft] / spanX, gap: ft / sample },
+    { side: 'b', chord: row[fb] / spanX, gap: (sample - 1 - fb) / sample },
+  ].filter((edge) => edge.chord >= 0.32);
+  // 0 / 3+ côtés = packshot plein cadre. Bleed magazine = 1–2 tranchants seulement.
+  if (!cuts.length || cuts.length >= 3) {
+    target.classList.add('is-full');
+    return;
+  }
+  for (const edge of cuts) {
+    target.classList.add(`is-bleed-${edge.side}`);
+    target.style.setProperty(`--gap-${edge.side}`, edge.gap.toFixed(3));
+  }
+}
+
+function Plus() {
+  return (
+    <svg className="product__plus" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.25v17.5M3.25 12h17.5" />
+    </svg>
+  );
+}
+
+function Check() {
+  return (
+    <svg className="product__check" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="none" stroke="currentColor" strokeWidth="1.8" d="M5 12.5 9.5 17 19 7.5" />
+    </svg>
+  );
+}
+
+type Props = {
+  product: HedoniaProduct;
+  mates?: HedoniaProduct[];
+  row?: 'full' | 'half';
+  flip?: boolean;
+  lang?: Lang;
+};
+
+const FORMAT_RANK = ['SMALL', 'MEDIUM', 'LARGE', 'X LARGE', 'XLARGE'];
+
+function rankFormat(format: string | null) {
+  const i = FORMAT_RANK.indexOf((format || '').toUpperCase());
+  return i < 0 ? 99 : i;
+}
+
+function isCloseup(src: string) {
+  return /-g0\.(png|jpe?g|webp|avif)$/i.test(src);
+}
+
+function primaryShot(item: HedoniaProduct) {
+  const list = productShots(item);
+  return list.find((src) => !isCloseup(src)) || item.product_image || list[0];
+}
+
+function closeupShot(item: HedoniaProduct) {
+  return productShots(item).find(isCloseup);
+}
+
+function badgeLabel(item: HedoniaProduct, lang: Lang) {
+  const badges = item.badges || [];
+  return badges.map((badge) => ({
+    label: lang === 'en' ? badge.label_en || badge.label : badge.label,
+    tone: badge.tone || 'light',
+  }));
+}
+
+export default function ProductCard({ product, mates = [], row = 'full', flip = false, lang = 'fr' }: Props) {
+  const rootRef = useRef<HTMLElement>(null);
+  const addProduct = useCartStore((s) => s.addProduct);
+  const { phase, flashKey, run } = useAddFeedback();
+  const t = ui(lang);
+  const packages = product.packages || [];
+  const selected = packages[0];
+
+  function onAdd(key: string, item: HedoniaProduct, pkg: PricePackage) {
+    run(key, () => addProduct(item, pkg, 1, { openCart: false }));
+  }
+
+  function AddBtn({
+    itemKey,
+    item,
+    pkg,
+    label,
+  }: {
+    itemKey: string;
+    item: HedoniaProduct;
+    pkg: PricePackage;
+    label: string;
+  }) {
+    const on = flashKey === itemKey && phase !== 'idle';
+    return (
+      <button
+        type="button"
+        className={`product__add${on ? ` is-${phase}` : ''}`}
+        aria-label={on ? (phase === 'adding' ? t.addingCart : t.addedCart) : label}
+        disabled={phase === 'adding' && flashKey === itemKey}
+        onClick={() => onAdd(itemKey, item, pkg)}
+      >
+        {on && phase === 'added' ? <Check /> : <Plus />}
+      </button>
+    );
+  }
+
+  const shots = useMemo(() => {
+    const list = productShots(product);
+    if (product.id === 'SFT25-OCT-236') {
+      return list.filter((src) => !/-g0\.(png|jpe?g)$/i.test(src)).slice(0, 1);
+    }
+    /* CC2 / CC3 : ouvert (-g0) d’abord (petit), boîte fermée en grand — inverse du défaut. */
+    if (product.id === 'CC2' || product.id === 'CC3') {
+      const open = list.find(isCloseup);
+      const closed = list.find((src) => !isCloseup(src));
+      if (open && closed) return [open, closed];
+    }
+    return list;
+  }, [product]);
+
+  const fillHint = useMemo(() => {
+    if (product.fill_type === 'epicerie_fine') return lang === 'en' ? 'Fine grocery assortment' : 'Assortiment épicerie fine';
+    if (product.fill_type === 'etui_signature') return lang === 'en' ? 'Signature case' : 'Étui signature';
+    return null;
+  }, [product.fill_type, lang]);
+  const money = (n: number) => formatPrice(n, lang);
+  const addLabel = (name: string, detail: string) =>
+    lang === 'en' ? `Add ${name}, ${detail}` : `Ajouter ${name}, ${detail}`;
+  const altFor = (item: HedoniaProduct) => imageAlt(item.name, item.collection, lang);
+  const hrefFor = (id: string) => localePath(lang, `/produit/${id}`);
+  const dimWord = lang === 'en' ? 'Size' : 'Dim';
+  const refWord = lang === 'en' ? 'Ref.' : 'Réf';
+
+  const ref = product.ref ? String(product.ref) : '';
+  const showRef = ref && !ref.startsWith('NOREF') && !ref.startsWith('ETUI-');
+  const dim = product.dimensions ? product.dimensions.replace(/x/gi, '×') : '';
+  const pair = shots.length > 1;
+  const formats = [product, ...mates].sort((a, b) => rankFormat(a.format) - rankFormat(b.format));
+  const sided = formats.length > 1;
+  const renderBadges = (item: HedoniaProduct) => {
+    const badges = badgeLabel(item, lang);
+    if (!badges.length) return null;
+    return (
+      <span className="product__badges" aria-label={badges.map((b) => b.label).join(', ')}>
+        {badges.map((badge) => (
+          <span key={`${item.id}-${badge.label}`} className={`product__badge product__badge--${badge.tone}`}>
+            {badge.label}
+          </span>
+        ))}
+      </span>
+    );
+  };
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let cancel = false;
+    root.querySelectorAll('img').forEach((node) => {
+      const img = node as HTMLImageElement;
+      const go = () => {
+        if (!cancel) placeShot(img);
+      };
+      if (typeof img.decode === 'function') img.decode().then(go, go);
+      else if (img.complete) go();
+      else img.addEventListener('load', go, { once: true });
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [product.id, sided]);
+
+  if (!selected) return null;
+
+  if (sided) {
+    const compose =
+      product.name === 'BOX COLLECTION PRIVÉE'
+        ? 'open'
+        : product.name === 'AMBER BOWLS'
+          ? 'columns'
+          : 'shared';
+    // Folded = 1 vue. Live Edge = diptyque PDF (plein + vide). Autres shared : close-up si utile.
+    const end =
+      compose === 'shared' && product.name !== 'FOLDED STYLE BOWL'
+        ? formats.map(closeupShot).find(Boolean)
+        : undefined;
+    const hero = primaryShot(formats[0]);
+    const diptych = Boolean(end);
+    const quoteBlock = (item: HedoniaProduct) => {
+      const pkgs = item.packages || [];
+      const itemRef = item.ref ? String(item.ref) : '';
+      const itemDim = item.dimensions ? item.dimensions.replace(/x/gi, '×') : '';
+      const showItemRef = itemRef && !itemRef.startsWith('NOREF') && !itemRef.startsWith('ETUI-');
+      return (
+        <div className="product__quote" key={item.id} id={item.id === formats[0].id ? undefined : `p-${item.id}`}>
+          {compose === 'columns' && primaryShot(item) ? (
+            <a className="product__visual product__shot product__hit" href={hrefFor(item.id)} aria-label={item.name}>
+              {renderBadges(item)}
+              <img
+                src={primaryShot(item)}
+                alt={altFor(item)}
+                width={960}
+                height={1200}
+                sizes="(max-width: 900px) 80vw, 36vw"
+                decoding="async"
+              />
+            </a>
+          ) : null}
+          {item.format ? (
+            <a className="product__size" href={hrefFor(item.id)}>
+              {item.format}
+            </a>
+          ) : null}
+          {pkgs.length > 1 ? (
+            <div className="product__levels">
+              {pkgs.map((pkg, i) => (
+                <div key={`${pkg.price_level}-${pkg.price_mad}-${i}`} className="product__level">
+                  <span>{packageLabel(pkg)}</span>
+                  <span>{money(pkg.price_mad)}</span>
+                  <AddBtn
+                    itemKey={`${item.id}-${pkg.price_level}-${pkg.price_mad}`}
+                    item={item}
+                    pkg={pkg}
+                    label={addLabel(item.name, `${packageLabel(pkg)}, ${money(pkg.price_mad)}`)}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : pkgs[0] ? (
+            <p className="product__price">
+              <span>{money(pkgs[0].price_mad)}</span>
+              <AddBtn
+                itemKey={`${item.id}-${pkgs[0].price_level}-${pkgs[0].price_mad}`}
+                item={item}
+                pkg={pkgs[0]}
+                label={addLabel(item.name, money(pkgs[0].price_mad))}
+              />
+            </p>
+          ) : null}
+          {showItemRef || itemDim ? (
+            <p className="product__meta">
+              {itemDim ? <span>{dimWord} : {itemDim}</span> : null}
+              {showItemRef ? <span>{refWord} : {itemRef}</span> : null}
+            </p>
+          ) : null}
+        </div>
+      );
+    };
+    return (
+      <article
+        ref={rootRef}
+        className={`product product--full product--formats${
+          compose === 'shared' ? (diptych ? ' product--diptych' : '') : ` product--${compose}`
+        }`}
+        id={`p-${formats[0].id}`}
+        data-n={formats.length}
+      >
+        {compose === 'open' ? (
+          <div className="product__opens">
+            {formats.map((item) => {
+              const src = closeupShot(item) || primaryShot(item);
+              return src ? (
+                <a
+                  key={item.id}
+                  className="product__visual product__shot product__hit"
+                  href={hrefFor(item.id)}
+                  aria-label={item.name}
+                >
+                  {renderBadges(item)}
+                  <img src={src} alt={altFor(item)} width={960} height={1200} sizes="(max-width: 900px) 46vw, 40vw" decoding="async" />
+                </a>
+              ) : null;
+            })}
+          </div>
+        ) : null}
+        {compose === 'shared' && diptych && end ? (
+          <div className="product__pairshots">
+            <a
+              className="product__visual product__end product__hit"
+              href={hrefFor(formats[0].id)}
+              tabIndex={-1}
+              aria-hidden="true"
+            >
+              <img src={end} alt="" width={960} height={1200} sizes="(max-width: 900px) 46vw, 36vw" decoding="async" />
+            </a>
+            {hero ? (
+              <a
+                className="product__visual product__hero product__hit"
+                href={hrefFor(formats[0].id)}
+                aria-label={formats[0].name}
+              >
+              {renderBadges(formats[0])}
+                <img
+                  src={hero}
+                  alt={altFor(formats[0])}
+                  width={960}
+                  height={1200}
+                  sizes="(max-width: 900px) 46vw, 36vw"
+                  decoding="async"
+                />
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+        {compose === 'shared' && !diptych && hero ? (
+          <a
+            className="product__visual product__hero product__hit"
+            href={hrefFor(formats[0].id)}
+            aria-label={formats[0].name}
+          >
+            {renderBadges(formats[0])}
+            <img
+              src={hero}
+              alt={altFor(formats[0])}
+              width={960}
+              height={1200}
+              sizes="(max-width: 900px) 80vw, 42vw"
+              decoding="async"
+            />
+          </a>
+        ) : null}
+        <header className="product__head">
+          <h3 className="product__name">
+            <a href={hrefFor(formats[0].id)}>{formats[0].name}</a>
+          </h3>
+        </header>
+        <div
+          className="product__quotes"
+          style={{ '--n': String(formats.length) } as CSSProperties}
+        >
+          {formats.map(quoteBlock)}
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article
+      ref={rootRef}
+      className={`product product--${row}${pair ? ' product--pair' : ''}${pair && flip ? ' product--flip' : ''}`}
+      id={`p-${product.id}`}
+    >
+      {shots.map((src, i) => (
+        <a
+          key={src}
+          className="product__visual product__hit"
+          href={hrefFor(product.id)}
+          aria-label={i === 0 ? product.name : undefined}
+          tabIndex={i === 0 ? undefined : -1}
+          aria-hidden={i === 0 ? undefined : true}
+        >
+          {i === 0 ? renderBadges(product) : null}
+          <img
+            src={src}
+            alt={i === 0 ? altFor(product) : ''}
+            width={960}
+            height={1200}
+            sizes="(max-width: 900px) 46vw, 28vw"
+            decoding="async"
+            ref={(node) => {
+              if (node?.complete && node.naturalWidth) placeShot(node);
+            }}
+            onLoad={(event) => placeShot(event.currentTarget)}
+          />
+        </a>
+      ))}
+      <header className="product__head">
+        <h3 className="product__name">
+          <a href={hrefFor(product.id)}>{product.name}</a>
+          {product.format ? <span className="product__format"> · {product.format}</span> : null}
+        </h3>
+        {fillHint ? <p className="product__fill">{fillHint}</p> : null}
+      </header>
+
+      {packages.length > 1 ? (
+        <div className="product__levels">
+          {packages.map((pkg, i) => (
+            <div key={`${pkg.price_level}-${pkg.price_mad}-${i}`} className="product__level">
+              <span>{packageLabel(pkg)}</span>
+              <span>{money(pkg.price_mad)}</span>
+              <AddBtn
+                itemKey={`${product.id}-${pkg.price_level}-${pkg.price_mad}`}
+                item={product}
+                pkg={pkg}
+                label={addLabel(product.name, `${packageLabel(pkg)}, ${money(pkg.price_mad)}`)}
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="product__price">
+          <span>{money(selected.price_mad)}</span>
+          <AddBtn
+            itemKey={`${product.id}-${selected.price_level}-${selected.price_mad}`}
+            item={product}
+            pkg={selected}
+            label={addLabel(product.name, money(selected.price_mad))}
+          />
+        </p>
+      )}
+
+      {pair ? (
+        showRef || dim ? (
+          <p className="product__meta">
+            {dim ? <span>{dimWord} : {dim}</span> : null}
+            {showRef ? <span>{refWord} : {ref}</span> : null}
+          </p>
+        ) : null
+      ) : showRef || dim ? (
+        <p className="product__meta">{[showRef ? ref : '', dim].filter(Boolean).join('  ·  ')}</p>
+      ) : null}
+
+    </article>
+  );
+}

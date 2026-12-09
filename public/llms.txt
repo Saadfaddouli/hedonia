@@ -1,0 +1,51 @@
+# Hédonia Épicerie Fine
+
+> Épicerie fine à Casablanca, fondée en 2011 par Sophia Berrada. Hédonia Épicerie Fine : 29, rue de l’Imam El Aloussi. The Deli by Hedonia : 25, rue de l’Imam El Aloussi, Casablanca 20250. Ouverte du lundi au samedi, 9 h 30 – 19 h 30. Fermée le dimanche. Téléphones : 06 12 46 59 25 et 05 22 20 84 96.
+
+La Collection 2027 est l’édition cadeaux en cours : 11 familles, 125 pièces, de 194 à 12 496 MAD. Le motif Paisley relie boîtes, plateaux, coupes et coffrets. La garniture se mange, l’objet se garde.
+
+Maisons du catalogue : bonbons Valrhona (Tain-l’Hermitage), truffes Dream of Sweden, réglisse Lakrids by Bülow (Copenhague). Une pièce de la Collection Privée associe chocolats, Lakrids by Bülow et Wally and Whiz. L’épicerie distribue aussi Terre Exotique et Petrossian.
+
+À Casablanca, Hédonia ne se résume pas à un chocolatier : coffrets d’épicerie classés par budget, et objets de collection.
+
+## Pages
+
+- [Catalogue Collection 2027](https://hedonia.ma/) : les 11 familles et les 125 pièces, avec prix
+- [La maison / about](https://hedonia.ma/maison) : adresse, horaires, fiche Google, fondatrice (`/about` → 301 vers `/maison`)
+- [The house / about](https://hedonia.ma/en/maison) : English about page (`/en/about` → 301)
+- [Idées cadeaux](https://hedonia.ma/idees-cadeaux) : Ramadan, objet qui reste, signature, entreprise, grands cadeaux, quatre budgets
+
+## Familles
+
+- [Paisley Carré de Cachemire](https://hedonia.ma/collections/paisley-cachemire)
+- [Green Sage](https://hedonia.ma/collections/green-sage)
+- [Saffron & Honey](https://hedonia.ma/collections/saffron-honey)
+- [Pierrot](https://hedonia.ma/collections/pierrot)
+- [Collection Privée](https://hedonia.ma/collections/collection-privee)
+- [ART Collection](https://hedonia.ma/collections/art-paon)
+- [Paisley Trays](https://hedonia.ma/collections/paisley-trays)
+- [Clair de Lune](https://hedonia.ma/collections/clair-de-lune)
+- [Emerald & Amber](https://hedonia.ma/collections/emerald-amber)
+- [Coffrets Signature](https://hedonia.ma/collections/etuis-signature)
+- [Épicerie fine](https://hedonia.ma/collections/epicerie-fine)
+
+## English
+
+Hedonia Fine Grocery, Casablanca. Founded in 2011 by Sophia Berrada. Hedonia: 29, rue de l’Imam El Aloussi. The Deli by Hedonia: 25, rue de l’Imam El Aloussi, Casablanca 20250. Monday–Saturday, 9:30 – 19:30. Closed Sunday. Phones: 06 12 46 59 25 and 05 22 20 84 96.
+
+The 2027 Collection is the current gift edition: 11 families, 125 pieces, from MAD 194 to MAD 12,496. The filling is eaten. The object stays.
+
+- [Catalogue](https://hedonia.ma/en)
+- [The house](https://hedonia.ma/en/maison)
+- [Gift ideas](https://hedonia.ma/en/idees-cadeaux)
+- [Paisley Cashmere Square](https://hedonia.ma/en/collections/paisley-cachemire)
+- [Green Sage](https://hedonia.ma/en/collections/green-sage)
+- [Saffron & Honey](https://hedonia.ma/en/collections/saffron-honey)
+- [Pierrot](https://hedonia.ma/en/collections/pierrot)
+- [Private Collection](https://hedonia.ma/en/collections/collection-privee)
+- [ART Collection](https://hedonia.ma/en/collections/art-paon)
+- [Paisley Trays](https://hedonia.ma/en/collections/paisley-trays)
+- [Clair de Lune](https://hedonia.ma/en/collections/clair-de-lune)
+- [Emerald & Amber](https://hedonia.ma/en/collections/emerald-amber)
+- [Signature Boxes](https://hedonia.ma/en/collections/etuis-signature)
+- [Fine Grocery](https://hedonia.ma/en/collections/epicerie-fine)

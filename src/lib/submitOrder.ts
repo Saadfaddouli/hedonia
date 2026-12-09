@@ -1,0 +1,84 @@
+import { supabase } from './supabase';
+import { syncCartToSupabase } from './cartSync';
+import type { CartLine } from '../store/cartStore';
+
+export type Fulfillment = 'courier' | 'pickup' | 'parcel';
+export type Party = 'person' | 'company';
+export type PlaceMode = 'address' | 'geo' | 'shop';
+export type PaymentMethod = 'onsite' | 'cheque' | 'transfer';
+
+export type OrderDraft = {
+  sessionId: string;
+  lines: CartLine[];
+  fulfillment: Fulfillment;
+  party: Party;
+  contactName: string;
+  companyName: string;
+  ice?: string;
+  wantInvoice?: boolean;
+  phone: string;
+  placeMode: PlaceMode;
+  addressLine: string;
+  city: string;
+  lat: number | null;
+  lng: number | null;
+  placeLabel?: string;
+  cardMessage?: string;
+  paymentMethod: PaymentMethod;
+  purchaseOrderPath?: string | null;
+};
+
+export type OrderReceipt = {
+  id: string;
+  status: string;
+  subtotal_mad: number;
+  delivery_fee_mad: number;
+  fee_pending: boolean;
+  total_mad: number;
+  replay: boolean;
+};
+
+export async function submitOrder(draft: OrderDraft): Promise<OrderReceipt> {
+  if (!supabase) throw new Error('Connexion absente');
+
+  await syncCartToSupabase(draft.sessionId, draft.lines);
+
+  const { data, error } = await supabase.rpc('submit_order', {
+    payload: {
+      session_id: draft.sessionId,
+      fulfillment: draft.fulfillment,
+      party: draft.party,
+      contact_name: draft.contactName,
+      company_name: draft.companyName,
+      phone: draft.phone,
+      place_mode: draft.fulfillment === 'pickup' ? 'shop' : draft.placeMode,
+      address_line: draft.addressLine,
+      city: draft.city,
+      lat: draft.lat,
+      lng: draft.lng,
+      place_label: draft.placeLabel || null,
+      payment_method: draft.paymentMethod,
+      client_ice: draft.ice || null,
+      want_invoice: Boolean(draft.wantInvoice),
+      card_message: draft.cardMessage || null,
+      purchase_order_path: draft.purchaseOrderPath || null,
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data || typeof data !== 'object') throw new Error('Réponse vide');
+  return data as OrderReceipt;
+}
+
+/** Upload bon de commande → storage hedonia-orders/po/{sessionId}-… */
+export async function uploadPurchaseOrder(sessionId: string, file: File): Promise<string> {
+  if (!supabase) throw new Error('Connexion absente');
+  const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(0, 80);
+  const path = `po/${sessionId}-${Date.now()}-${safe}`;
+  const { error } = await supabase.storage.from('hedonia-orders').upload(path, file, {
+    upsert: true,
+    contentType: file.type || 'application/octet-stream',
+  });
+  if (error) throw new Error(error.message);
+  return path;
+}

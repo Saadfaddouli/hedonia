@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AuthCallback from '../../components/shop/AuthCallback';
+---
+
+<BaseLayout
+  title="Connexion — Hédonia"
+  description="Retour authentification Hédonia."
+  canonical="https://hedonia.ma/auth/callback"
+  lang="fr"
+  path="/auth/callback"
+  index={false}
+>
+  <AuthCallback client:load />
+</BaseLayout>

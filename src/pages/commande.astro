@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CheckoutForm from '../components/shop/CheckoutForm';
+---
+
+<BaseLayout
+  title="Panier — Hédonia Épicerie Fine"
+  description="Panier Hédonia : coursier, retrait boutique ou colis — total TTC."
+  canonical="https://hedonia.ma/commande"
+  lang="fr"
+  path="/commande"
+  index={false}
+>
+  <CheckoutForm client:load lang="fr" />
+</BaseLayout>

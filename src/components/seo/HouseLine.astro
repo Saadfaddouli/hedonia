@@ -1,0 +1,25 @@
+---
+import { DELI, ENTITY } from '../../lib/entity';
+import type { Lang } from '../../i18n/locale';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'fr' } = Astro.props;
+const hours =
+  lang === 'en'
+    ? 'Monday–Saturday, 9:30 – 19:30. Closed Sunday.'
+    : 'Lundi–samedi, 9 h 30 – 19 h 30. Dimanche fermé.';
+const maps = lang === 'en' ? 'Google listing' : 'Fiche Google';
+---
+
+<p>
+  {ENTITY.name}, {ENTITY.street}. {DELI.name}, {DELI.street}, {ENTITY.locality} {ENTITY.postalCode}.
+  {hours}
+  <a href={`tel:${ENTITY.phone}`}>{ENTITY.phoneDisplay}</a>
+  ·
+  <a href={`tel:${DELI.phone}`}>{DELI.phoneDisplay}</a>
+  ·
+  <a href={ENTITY.maps}>{maps}</a>
+</p>

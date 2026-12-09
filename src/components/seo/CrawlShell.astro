@@ -1,0 +1,36 @@
+---
+import { plateFor, ui } from '../../i18n/copy';
+import { localePath, type Lang } from '../../i18n/locale';
+import { PDF_FAMILY_ORDER } from '../../lib/catalog';
+import { collectionPath } from '../../lib/seo';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui(lang);
+const home = lang === 'en' ? '/en' : '/';
+---
+
+<nav class="sr-only" aria-label={lang === 'en' ? 'Site map' : 'Plan du site'}>
+  <p>
+    {
+      lang === 'en'
+        ? 'Hedonia Fine Grocery — New collection 2026-2027, Casablanca'
+        : 'Hédonia Épicerie Fine — Nouvelle collection 2026-2027, Casablanca'
+    }
+  </p>
+  <ul>
+    <li><a href={home}>{t.catalogue}</a></li>
+    <li><a href={localePath(lang, '/idees-cadeaux')}>{t.gift}</a></li>
+    <li><a href={localePath(lang, '/maison')}>{t.house}</a></li>
+    {
+      PDF_FAMILY_ORDER.map((id) => (
+        <li>
+          <a href={collectionPath(id, lang)}>{plateFor(id, lang)?.nav || id}</a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

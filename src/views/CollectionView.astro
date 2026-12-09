@@ -1,0 +1,147 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { plateFor, ui } from '../i18n/copy';
+import type { Lang } from '../i18n/locale';
+import { formatMad, type HedoniaProduct } from '../lib/catalog';
+import {
+  breadcrumbJsonLd,
+  clip,
+  collectionItemListJsonLd,
+  collectionPath,
+  plateText,
+  productPath,
+} from '../lib/seo';
+
+interface Props {
+  id: string;
+  products: HedoniaProduct[];
+  lang: Lang;
+}
+
+const { id, products, lang } = Astro.props;
+const t = ui(lang);
+const plate = plateFor(id, lang);
+const nav = plate?.nav || id;
+const body = plateText(id, lang);
+const brand = lang === 'en' ? 'Hedonia' : 'Hédonia';
+const title =
+  lang === 'en'
+    ? `${nav} — ${products.length} pieces — 2027 Collection — ${brand}`
+    : `${nav} — ${products.length} pièces — Collection 2027 — ${brand}`;
+const description = clip(
+  lang === 'en'
+    ? `${nav}. ${body} ${products.length} pieces at Hedonia Fine Grocery, Casablanca.`
+    : `${nav}. ${body} ${products.length} pièces chez Hédonia Épicerie Fine, Casablanca.`,
+);
+const home = lang === 'en' ? '/en' : '/';
+const path = collectionPath(id, lang);
+const shop = `${home}#fam-${id}`;
+const sorted = [...products].sort(
+  (a, b) => (a.price_min_mad || 0) - (b.price_min_mad || 0) || a.name.localeCompare(b.name, 'fr'),
+);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={`https://hedonia.ma${path}`}
+  ogImage={products[0]?.product_image || '/images/hedonia-Logo_rouge.jpeg'}
+  lang={lang}
+  path={collectionPath(id, 'fr')}
+  jsonLd={[
+    breadcrumbJsonLd([
+      { name: t.catalogue, path: home },
+      { name: nav, path },
+    ]),
+    collectionItemListJsonLd(id, sorted, lang),
+  ]}
+>
+  <article class="page fam">
+    <p class="fam__crumb">
+      <a href={home}>{t.catalogue}</a>
+      <span aria-hidden="true"> · </span>
+      <a href={shop}>{lang === 'en' ? 'In catalogue' : 'Dans le catalogue'}</a>
+    </p>
+    <h1>{nav}</h1>
+    {body ? <p class="fam__body">{body}</p> : null}
+    <ul class="fam__list">
+      {
+        sorted.map((product) => (
+          <li>
+            <a href={productPath(product.id, lang)}>
+              {product.name}
+              {product.format ? ` · ${product.format}` : ''}
+            </a>
+            {product.price_min_mad != null ? (
+              <span>
+                {product.price_max_mad != null && product.price_max_mad !== product.price_min_mad
+                  ? `${formatMad(product.price_min_mad)} – ${formatMad(product.price_max_mad)}`
+                  : formatMad(product.price_min_mad)}
+              </span>
+            ) : null}
+          </li>
+        ))
+      }
+    </ul>
+  </article>
+</BaseLayout>
+
+<style is:global>
+  html:has(.fam),
+  body:has(.fam) {
+    background: #fff;
+    background-image: none;
+  }
+
+  .fam__crumb {
+    margin: 0;
+    font-family: "Jost", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 0.72rem;
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .fam__crumb a {
+    text-decoration: none;
+  }
+
+  .fam__body {
+    max-width: 36rem;
+  }
+
+  .fam__list {
+    list-style: none;
+    margin: 2rem 0 0;
+    padding: 0;
+  }
+
+  .fam__list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid rgba(20, 20, 20, 0.12);
+    font-family: "Cormorant Garamond", "Times New Roman", serif;
+    font-size: 1.15rem;
+    line-height: 1.35;
+  }
+
+  .fam__list li:last-child {
+    border-bottom: 1px solid rgba(20, 20, 20, 0.12);
+  }
+
+  .fam__list a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .fam__list span {
+    flex: none;
+    font-family: "Jost", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 0.78rem;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+</style>
