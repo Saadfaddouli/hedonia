@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { syncCartToSupabase } from './cartSync';
+import { flushCartSync, syncCartToSupabase } from './cartSync';
 import type { CartLine } from '../store/cartStore';
 
 export type Fulfillment = 'courier' | 'pickup' | 'parcel';
@@ -41,6 +41,7 @@ export type OrderReceipt = {
 export async function submitOrder(draft: OrderDraft): Promise<OrderReceipt> {
   if (!supabase) throw new Error('Connexion absente');
 
+  await flushCartSync();
   await syncCartToSupabase(draft.sessionId, draft.lines);
 
   const { data, error } = await supabase.rpc('submit_order', {
