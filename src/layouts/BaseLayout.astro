@@ -4,7 +4,8 @@ import '../styles/boutique.css';
 import '../styles/pages.css';
 import SiteChrome from '../components/shop/SiteChrome';
 import { jsonLd, organizationJsonLd, websiteJsonLd } from '../lib/seo';
-import { htmlLang, localePair, ogLocale, type Lang } from '../i18n/locale';
+import { BRAND_ASSETS, ENTITY } from '../lib/entity';
+import { htmlLang, localeHome, localePair, ogLocale, ogLocaleAlternates, type Lang } from '../i18n/locale';
 import { ui } from '../i18n/copy';
 
 interface Props {
@@ -23,7 +24,7 @@ const {
   title,
   description,
   canonical = 'https://hedonia.ma',
-  ogImage = '/images/hedonia-Logo_rouge.jpeg',
+  ogImage = BRAND_ASSETS.ogDefault,
   ogType = 'website',
   jsonLd: extraJsonLd = [],
   lang = 'fr',
@@ -33,9 +34,39 @@ const {
 
 const siteUrl = Astro.site?.href.replace(/\/$/, '') ?? 'https://hedonia.ma';
 const absoluteOg = new URL(ogImage, siteUrl).href;
+const isDefaultOg = ogImage === BRAND_ASSETS.ogDefault || ogImage.endsWith('/og-hedonia.jpg');
+const ogW = isDefaultOg ? BRAND_ASSETS.ogWidth : undefined;
+const ogH = isDefaultOg ? BRAND_ASSETS.ogHeight : undefined;
 const pair = localePair(path);
 const t = ui(lang);
-const altLocale = lang === 'en' ? 'fr_MA' : 'en_GB';
+const altLocales = ogLocaleAlternates(lang);
+const brandName =
+  lang === 'en'
+    ? 'Hedonia Fine Grocery'
+    : lang === 'es'
+      ? 'Hedonia Ultramarinos Finos'
+      : 'Hédonia Épicerie Fine';
+const ogAlt =
+  lang === 'en'
+    ? 'Hedonia Fine Grocery — Casablanca'
+    : lang === 'es'
+      ? 'Hedonia Ultramarinos Finos — Casablanca'
+      : 'Hédonia Épicerie Fine — Casablanca';
+const homeHref = localeHome(lang);
+const robotsIndex =
+  'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+const robotsNoindex = 'noindex, nofollow';
+const supabaseOrigin = (() => {
+  try {
+    const raw = (import.meta.env.PUBLIC_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL || '').replace(
+      /\/$/,
+      '',
+    );
+    return raw ? new URL(raw).origin : '';
+  } catch {
+    return '';
+  }
+})();
 ---
 
 <!doctype html>
@@ -45,44 +76,78 @@ const altLocale = lang === 'en' ? 'fr_MA' : 'en_GB';
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta
-      name="robots"
-      content={index
-        ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
-        : 'noindex, nofollow'}
-    />
-    <meta name="author" content={lang === 'en' ? 'Hedonia Fine Grocery' : 'Hédonia Épicerie Fine'} />
-    <meta name="theme-color" content="#b31f24" />
+    <meta name="robots" content={index ? robotsIndex : robotsNoindex} />
+    <meta name="googlebot" content={index ? robotsIndex : robotsNoindex} />
+    <meta name="bingbot" content={index ? robotsIndex : robotsNoindex} />
+    <meta name="author" content={brandName} />
+    <meta name="publisher" content={brandName} />
+    <meta name="copyright" content={brandName} />
+    <meta name="application-name" content="Hédonia" />
+    <meta name="apple-mobile-web-app-title" content="Hédonia" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content={BRAND_ASSETS.themeColor} />
+    <meta name="msapplication-TileColor" content={BRAND_ASSETS.themeColor} />
+    <meta name="msapplication-config" content="/browserconfig.xml" />
+    <meta name="format-detection" content="telephone=yes" />
+    <meta name="geo.region" content="MA-CAS" />
+    <meta name="geo.placename" content={`${ENTITY.locality}, Maroc`} />
+    <meta name="geo.position" content={`${ENTITY.lat};${ENTITY.lng}`} />
+    <meta name="ICBM" content={`${ENTITY.lat}, ${ENTITY.lng}`} />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="fr-MA" href={pair.frAbs} />
     <link rel="alternate" hreflang="en" href={pair.enAbs} />
+    <link rel="alternate" hreflang="es" href={pair.esAbs} />
     <link rel="alternate" hreflang="x-default" href={pair.frAbs} />
 
+    <!-- Open Graph : Facebook, WhatsApp, LinkedIn, iMessage -->
     <meta property="og:type" content={ogType} />
     <meta property="og:locale" content={ogLocale(lang)} />
-    <meta property="og:locale:alternate" content={altLocale} />
-    <meta property="og:site_name" content={lang === 'en' ? 'Hedonia Fine Grocery' : 'Hédonia Épicerie Fine'} />
+    {altLocales.map((loc) => (
+      <meta property="og:locale:alternate" content={loc} />
+    ))}
+    <meta property="og:site_name" content={brandName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={absoluteOg} />
+    <meta property="og:image:secure_url" content={absoluteOg} />
+    <meta property="og:image:type" content={isDefaultOg ? BRAND_ASSETS.ogType : 'image/jpeg'} />
+    {ogW ? <meta property="og:image:width" content={String(ogW)} /> : null}
+    {ogH ? <meta property="og:image:height" content={String(ogH)} /> : null}
+    <meta property="og:image:alt" content={ogAlt} />
 
+    <!-- X / Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={absoluteOg} />
+    <meta name="twitter:image:alt" content={ogAlt} />
 
-    <link rel="icon" href="/images/hedonia-Logo.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/images/hedonia-Logo.png" />
+    <!-- Favicons : .ico site + PNG + SVG + Apple -->
+    <link rel="icon" href={BRAND_ASSETS.faviconLegacy} sizes="any" />
+    <link rel="icon" href={BRAND_ASSETS.faviconIco} type="image/x-icon" />
+    <link rel="icon" href={BRAND_ASSETS.faviconSvg} type="image/svg+xml" />
+    <link rel="icon" href={BRAND_ASSETS.favicon32} type="image/png" sizes="32x32" />
+    <link rel="icon" href={BRAND_ASSETS.favicon16} type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href={BRAND_ASSETS.appleTouch} sizes="180x180" />
+    <link rel="shortcut icon" href={BRAND_ASSETS.faviconIco} />
     <link rel="manifest" href="/site.webmanifest" />
+    <link rel="mask-icon" href={BRAND_ASSETS.faviconSvg} color={BRAND_ASSETS.themeColor} />
 
+    {supabaseOrigin ? (
+      <>
+        <link rel="preconnect" href={supabaseOrigin} crossorigin />
+        <link rel="dns-prefetch" href={supabaseOrigin} />
+      </>
+    ) : null}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&family=Jost:wght@300;400;500&family=Rye&display=swap"
       rel="stylesheet"
     />
-    <link rel="preload" as="image" href="/images/hedonia-Logo.png" />
+    <link rel="preload" as="image" href={BRAND_ASSETS.logoPng} />
     <script is:inline>
       try {
         if (/^#(p-|fam-)/.test(location.hash)) document.documentElement.dataset.anchor = '';
@@ -97,8 +162,15 @@ const altLocale = lang === 'en' ? 'fr_MA' : 'en_GB';
     ))}
   </head>
   <body>
-    <a class="sr-only" href={`${lang === 'en' ? pair.en : pair.fr}#catalogue`}>{t.skip}</a>
-    <SiteChrome client:load lang={lang} frHref={pair.fr} enHref={pair.en} homeHref={lang === 'en' ? '/en' : '/'} />
+    <a class="sr-only" href={`${homeHref === '/' ? '' : homeHref}#catalogue`}>{t.skip}</a>
+    <SiteChrome
+      client:load
+      lang={lang}
+      frHref={pair.fr}
+      enHref={pair.en}
+      esHref={pair.es}
+      homeHref={homeHref}
+    />
     <slot />
   </body>
 </html>

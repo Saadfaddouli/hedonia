@@ -10,17 +10,19 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = ui(lang);
-const home = lang === 'en' ? '/en' : '/';
+const home = localePath(lang, '/');
+const mapLabel =
+  lang === 'en' ? 'Site map' : lang === 'es' ? 'Mapa del sitio' : 'Plan du site';
+const brandLine =
+  lang === 'en'
+    ? 'Hedonia Fine Grocery — New collection 2026-2027, Casablanca'
+    : lang === 'es'
+      ? 'Hedonia Ultramarinos Finos — Nueva colección 2026-2027, Casablanca'
+      : 'Hédonia Épicerie Fine — Nouvelle collection 2026-2027, Casablanca';
 ---
 
-<nav class="sr-only" aria-label={lang === 'en' ? 'Site map' : 'Plan du site'}>
-  <p>
-    {
-      lang === 'en'
-        ? 'Hedonia Fine Grocery — New collection 2026-2027, Casablanca'
-        : 'Hédonia Épicerie Fine — Nouvelle collection 2026-2027, Casablanca'
-    }
-  </p>
+<nav class="sr-only" aria-label={mapLabel}>
+  <p>{brandLine}</p>
   <ul>
     <li><a href={home}>{t.catalogue}</a></li>
     <li><a href={localePath(lang, '/idees-cadeaux')}>{t.gift}</a></li>

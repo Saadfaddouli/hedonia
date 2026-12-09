@@ -23,17 +23,21 @@ const t = ui(lang);
 const plate = plateFor(id, lang);
 const nav = plate?.nav || id;
 const body = plateText(id, lang);
-const brand = lang === 'en' ? 'Hedonia' : 'Hédonia';
+const brand = lang === 'fr' ? 'Hédonia' : 'Hedonia';
 const title =
   lang === 'en'
     ? `${nav} — ${products.length} pieces — 2027 Collection — ${brand}`
-    : `${nav} — ${products.length} pièces — Collection 2027 — ${brand}`;
+    : lang === 'es'
+      ? `${nav} — ${products.length} piezas — Colección 2027 — ${brand}`
+      : `${nav} — ${products.length} pièces — Collection 2027 — ${brand}`;
 const description = clip(
   lang === 'en'
     ? `${nav}. ${body} ${products.length} pieces at Hedonia Fine Grocery, Casablanca.`
-    : `${nav}. ${body} ${products.length} pièces chez Hédonia Épicerie Fine, Casablanca.`,
+    : lang === 'es'
+      ? `${nav}. ${body} ${products.length} piezas en Hedonia Ultramarinos Finos, Casablanca.`
+      : `${nav}. ${body} ${products.length} pièces chez Hédonia Épicerie Fine, Casablanca.`,
 );
-const home = lang === 'en' ? '/en' : '/';
+const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
 const path = collectionPath(id, lang);
 const shop = `${home}#fam-${id}`;
 const sorted = [...products].sort(
@@ -45,7 +49,7 @@ const sorted = [...products].sort(
   title={title}
   description={description}
   canonical={`https://hedonia.ma${path}`}
-  ogImage={products[0]?.product_image || '/images/hedonia-Logo_rouge.jpeg'}
+  ogImage={products[0]?.product_image || '/images/og-hedonia.jpg'}
   lang={lang}
   path={collectionPath(id, 'fr')}
   jsonLd={[
@@ -60,7 +64,7 @@ const sorted = [...products].sort(
     <p class="fam__crumb">
       <a href={home}>{t.catalogue}</a>
       <span aria-hidden="true"> · </span>
-      <a href={shop}>{lang === 'en' ? 'In catalogue' : 'Dans le catalogue'}</a>
+      <a href={shop}>{lang === 'en' ? 'In catalogue' : lang === 'es' ? 'En el catálogo' : 'Dans le catalogue'}</a>
     </p>
     <h1>{nav}</h1>
     {body ? <p class="fam__body">{body}</p> : null}

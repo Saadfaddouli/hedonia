@@ -107,6 +107,11 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   display: none;
 }
 
+/* Mobile-only intro (cover + discover). Desktop = absent. */
+.boutique__mobile-open {
+  display: none;
+}
+
 .boutique__brand img {
   width: 100%;
   height: auto;
@@ -165,6 +170,11 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   display: none;
 }
 
+/* Front = lockup + triptyque. Jamais le veil « 00 Ouverture » (page crème vide). */
+.boutique__section--front .boutique__veil {
+  display: none !important;
+}
+
 .front {
   position: relative;
   display: flex;
@@ -217,7 +227,7 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   margin: 0 auto 0.15rem;
   flex: 0 0 auto;
   display: block;
-  width: clamp(7.5rem, 12vw, 11rem);
+  width: clamp(8.5rem, 14vw, 12.5rem);
   height: auto;
 }
 
@@ -231,6 +241,58 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink, #141414);
+}
+
+/* Hero brand : visible seulement pendant l’ouverture. Catalogue = front display:none. */
+
+/* Scroll cue — double chevron fin / luxury, dans l’image centre */
+.front-triptych__scroll {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(0.75rem, 2.8%, 1.25rem);
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.88);
+  filter: drop-shadow(0 0.5px 1.5px rgba(0, 0, 0, 0.28));
+  transition: opacity 0.35s var(--ease-out);
+}
+
+.front-triptych.is-open .front-triptych__scroll,
+.front-triptych.is-handoff .front-triptych__scroll {
+  opacity: 0;
+}
+
+.front-triptych__scroll-arrows {
+  display: block;
+}
+
+.front-triptych__scroll-chevron {
+  animation: front-scroll-chevron 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+.front-triptych__scroll-chevron--b {
+  animation-delay: 0.22s;
+}
+
+@keyframes front-scroll-chevron {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(-1px);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateY(1.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .front-triptych__scroll-chevron {
+    animation: none;
+    opacity: 0.7;
+  }
 }
 
 .front-triptych__cell {
@@ -305,12 +367,6 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   padding-right: 0;
 }
 
-.front-triptych.is-handoff .front-triptych__brand,
-.front-triptych.is-handoff .front-triptych__discover {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.35s var(--ease-out);
-}
 
 /* Sides + label centre : hors chemin. Le vrai texte = caption sous le runway. */
 .front-triptych.is-handoff .front-triptych__copy {
@@ -1875,6 +1931,20 @@ a.product__size {
   text-transform: none;
 }
 
+.cart-drawer__fx {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  margin: -0.15rem 0 0;
+  font-family: var(--font-sans, "Jost", sans-serif);
+  font-size: 0.72rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: var(--muted, #8a8a8a);
+  font-variant-numeric: tabular-nums;
+}
+
 .cart-drawer__note,
 .cart-drawer__err {
   margin: 0;
@@ -1918,59 +1988,169 @@ a.product__size {
 
 @media (max-width: 900px) {
   .boutique {
-    display: block;
+    display: block !important;
+    grid-template-columns: none !important;
     --edge: 1.25rem;
   }
 
-  .boutique__stage {
-    position: fixed;
-    inset: 0;
+  /*
+   * Mobile = même luxe desktop :
+   * lockup + « Découvrez » sur papier (hors image),
+   * 3 images réduites → côtés en liseré → centre plein écran → stage + plate.
+   */
+  .boutique__mobile-open {
+    display: none !important;
+  }
+
+  .front-folio {
+    display: none !important;
+  }
+
+  /* Ouverture : stage OFF, front ON (mêmes règles desktop). */
+  .boutique.is-opening .boutique__stage {
+    display: none !important;
+  }
+
+  .boutique.is-opening .boutique__scroll {
+    position: relative;
+    z-index: 1;
+    height: 100dvh;
+    background: var(--paper);
+  }
+
+  /* Triptyque mobile : runway long = du temps au scroll. */
+  .front-triptych__runway {
+    height: 210dvh;
+  }
+
+  .front-triptych__sticky {
+    gap: 0;
+    padding: calc(var(--chrome-h, 5.95rem) + 0.15rem) 0.85rem 1rem;
+    justify-content: flex-start;
+  }
+
+  .front-triptych__brand {
+    position: relative;
+    z-index: 1;
+    width: 9.25rem;
+  }
+
+  .front-triptych__discover {
+    position: relative;
+    z-index: 1;
+    max-width: 19rem;
+    margin: 0.45rem auto 0;
+    font-size: 0.78rem;
+    letter-spacing: 0.15em;
+    line-height: 1.4;
+    color: var(--ink, #141414);
+  }
+
+  /* Track : milieu viewport — GSAP pousse aussi en hauteur au scrub. */
+  .front-triptych__track {
+    position: absolute;
+    left: 0.85rem;
+    right: 0.85rem;
+    top: 52%;
+    transform: translateY(-50%);
+    gap: 0.4rem;
+    width: auto;
+    height: min(68dvh, 32.5rem);
+    max-height: none;
+    margin: 0;
+    align-self: stretch;
+    will-change: height, top, transform, left, right;
+  }
+
+  .front-triptych.is-handoff .front-triptych__track {
+    left: 0;
+    right: 0;
+  }
+
+  .front-triptych__cell {
+    flex-basis: 18%;
+  }
+
+  .front-triptych__cell--center {
+    flex-basis: 42%;
+    flex-grow: 1.35;
+  }
+
+  .front-triptych__copy {
+    padding: 0.65rem 0.2rem 0;
+  }
+
+  .front-triptych__title {
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+  }
+
+  .front-triptych.is-handoff .front-triptych__sticky {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .front-triptych.is-handoff .front-triptych__brand,
+  .front-triptych.is-handoff .front-triptych__discover {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Catalogue après handoff : cover fixe + « 01 … » puis plate en dessous. */
+  .boutique:not(.is-opening) .boutique__stage {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
     z-index: 0;
-    width: 100%;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
   }
 
-  .boutique__now {
-    display: none;
+  .boutique:not(.is-opening) .boutique__cover {
+    object-position: 50% 28%;
   }
 
-  .boutique__scroll {
+  .boutique:not(.is-opening) .boutique__stage::after {
+    top: auto;
+    bottom: 0;
+    height: 28%;
+    background: linear-gradient(to top, rgba(20, 14, 10, 0.4), transparent);
+  }
+
+  .boutique:not(.is-opening) .boutique__now {
+    display: block !important;
+    position: fixed;
+    left: 1.25rem;
+    bottom: calc(1.35rem + env(safe-area-inset-bottom));
+    z-index: 2;
+  }
+
+  .boutique:not(.is-opening) .boutique__scroll {
     position: relative;
     z-index: 1;
     height: 100dvh;
     background: transparent;
   }
 
-  .boutique__scroll-inner {
+  .boutique:not(.is-opening) .boutique__scroll-inner {
     padding: 0 0 calc(5.5rem + env(safe-area-inset-bottom));
   }
 
-  .boutique__veil {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+  /* Chaque famille : cover plein viewport, puis plate (mobile). */
+  .boutique:not(.is-opening) .boutique__section[data-fam]:not(.boutique__section--front)::before {
+    content: "";
+    display: block;
     height: 100dvh;
-    padding: 1.15rem 1.2rem calc(5.5rem + env(safe-area-inset-bottom));
     pointer-events: none;
   }
 
-  .boutique__brand--veil {
-    display: none;
+  .boutique:not(.is-opening) .boutique__scroll-inner {
+    padding-top: 0;
   }
 
-  .boutique__veil-label {
-    pointer-events: auto;
-    appearance: none;
-    align-self: flex-start;
-    border: 0;
-    background: transparent;
-    padding: 0;
-    color: #fff;
-    text-align: left;
-    font-family: var(--font-serif, "Cormorant Garamond", serif);
-    font-size: 2.15rem;
-    font-weight: 500;
-    line-height: 1;
-    cursor: pointer;
+  .boutique__veil {
+    display: none !important;
   }
 
   .boutique__chapter {
@@ -1978,47 +2158,6 @@ a.product__size {
     z-index: 1;
     background: #f4ece1;
     padding: 3.5rem var(--edge) 4.5rem;
-  }
-
-  .front-triptych,
-  .front-triptych__runway {
-    height: auto;
-  }
-
-  .front-triptych__sticky {
-    position: relative;
-    top: auto;
-    height: auto;
-    min-height: 100dvh;
-    padding: calc(var(--chrome-h, 5.25rem) + 1rem) var(--edge) 1.5rem;
-  }
-
-  .front-triptych__brand {
-    width: clamp(8.5rem, 42vw, 12rem);
-  }
-
-  .front-triptych__discover {
-    letter-spacing: 0.1em;
-    font-size: 0.7rem;
-  }
-
-  .front-triptych.is-handoff .front-triptych__copy {
-    opacity: 1;
-  }
-
-  .front-triptych__track {
-    flex-direction: column;
-    gap: 1.25rem;
-    height: auto;
-  }
-
-  .front-triptych__cell {
-    flex: none;
-    height: auto;
-  }
-
-  .front-triptych__media {
-    aspect-ratio: 3 / 4;
   }
 
   .front-spread,

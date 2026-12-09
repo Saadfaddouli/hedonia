@@ -23,7 +23,12 @@ export async function syncCartToSupabase(sessionId: string, lines: CartLine[]): 
 
   if (!lines.length) return;
 
-  const rows = lines.map((l) => ({
+  // Une seule ligne par client_line_id (UNIQUE session_id + client_line_id).
+  const byId = new Map<string, CartLine>();
+  for (const l of lines) byId.set(l.lineId, l);
+  const unique = [...byId.values()];
+
+  const rows = unique.map((l) => ({
     session_id: sessionId,
     client_line_id: l.lineId,
     product_id: l.productId,
@@ -42,6 +47,14 @@ export async function syncCartToSupabase(sessionId: string, lines: CartLine[]): 
   }));
 
   const insErr = await hedoniaWrite('cart_lines', 'insert', rows);
+  if (insErr && isConflict(insErr)) {
+    // Course résiduelle rare : re-DELETE puis INSERT une fois.
+    const del2 = await hedoniaWrite('cart_lines', 'delete', null, { sessionId });
+    if (del2) throw new Error(del2);
+    const ins2 = await hedoniaWrite('cart_lines', 'insert', rows);
+    if (ins2) throw new Error(ins2);
+    return;
+  }
   if (insErr) throw new Error(insErr);
 }
 

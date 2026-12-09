@@ -1,29 +1,48 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cartCount, useCartStore } from '../../store/cartStore';
+import { useCurrencyStore, useMoney } from '../../store/currencyStore';
+import { CURRENCIES, type Currency } from '../../lib/currency';
 import { topbarCopy, ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
-import { formatPrice } from '../../lib/catalog';
 import { allProducts } from '../../lib/seo';
+import { clubOfferLive, readClubJoined } from '../../lib/loyalty';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
 import CartDrawer from './CartDrawer';
+import ClubAside from './ClubAside';
 
 type Props = {
   lang: Lang;
   frHref: string;
   enHref: string;
+  esHref: string;
   homeHref: string;
 };
 
-function SiteChromeInner({ lang, frHref, enHref, homeHref }: Props) {
+function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
   const count = useCartStore((s) => cartCount(s.lines));
   const setOpen = useCartStore((s) => s.setOpen);
+  const currency = useCurrencyStore((s) => s.currency);
+  const setCurrency = useCurrencyStore((s) => s.setCurrency);
+  const loadRates = useCurrencyStore((s) => s.loadRates);
+  const money = useMoney(lang);
   const t = ui(lang);
   const bar = topbarCopy(lang);
   const [finding, setFinding] = useState(false);
   const [q, setQ] = useState('');
   const [promo, setPromo] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
+  const [clubOpen, setClubOpen] = useState(false);
+  const [clubJoined, setClubJoined] = useState(false);
+  const clubLive = clubOfferLive();
+
+  useEffect(() => {
+    setClubJoined(readClubJoined());
+  }, [clubOpen]);
+
+  useEffect(() => {
+    void loadRates();
+  }, [loadRates]);
+
   const products = useMemo(() => allProducts(), []);
   const hits = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -33,21 +52,25 @@ function SiteChromeInner({ lang, frHref, enHref, homeHref }: Props) {
       .slice(0, 8);
   }, [products, q]);
   const houseHref = localePath(lang, '/maison');
-  const giftsHref = localePath(lang, '/idees-cadeaux');
+  const promos = useMemo(() => {
+    if (clubLive && !clubJoined) return bar.promos;
+    return bar.promos.filter((_, i) => i !== 0);
+  }, [bar.promos, clubLive, clubJoined]);
 
   useEffect(() => {
-    if (bar.promos.length < 2) return;
+    setPromo(0);
+  }, [promos.length]);
+
+  useEffect(() => {
+    if (promos.length < 2) return;
     const id = window.setInterval(() => {
-      setPromo((i) => (i + 1) % bar.promos.length);
+      setPromo((i) => (i + 1) % promos.length);
     }, 5200);
     return () => window.clearInterval(id);
-  }, [bar.promos.length]);
+  }, [promos.length]);
 
   useEffect(() => {
-    const close = () => {
-      setHelpOpen(false);
-      setLangOpen(false);
-    };
+    const close = () => setHelpOpen(false);
     window.addEventListener('scroll', close, { passive: true });
     return () => window.removeEventListener('scroll', close);
   }, []);
@@ -61,25 +84,45 @@ function SiteChromeInner({ lang, frHref, enHref, homeHref }: Props) {
               <span className="site-topbar__a11y" aria-hidden="true" />
               {bar.accessibility}
             </a>
-            <span className="site-topbar__sep" aria-hidden="true" />
-            <a className="site-topbar__link" href={giftsHref}>
-              {bar.businessGifts}
-            </a>
           </div>
 
-          <p className="site-topbar__promo" aria-live="polite">
-            {bar.promos[promo]}
-          </p>
+          {(() => {
+            const line = promos[promo] || bar.promos[0];
+            const isClubLine = /club|fidélité|loyalty|fidelidad/i.test(line);
+            if (clubLive && !clubJoined && isClubLine) {
+              return (
+                <button
+                  type="button"
+                  className="site-topbar__promo site-topbar__promo--btn"
+                  aria-live="polite"
+                  aria-haspopup="dialog"
+                  aria-expanded={clubOpen}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setHelpOpen(false);
+                    setClubOpen(true);
+                  }}
+                >
+                  {line}
+                </button>
+              );
+            }
+            return (
+              <p className="site-topbar__promo" aria-live="polite">
+                {line}
+              </p>
+            );
+          })()}
 
           <div className="site-topbar__side site-topbar__side--right">
-            <div className="site-topbar__menu">
+            <div className="site-topbar__menu site-topbar__help">
               <button
                 type="button"
                 className="site-topbar__link site-topbar__btn"
                 aria-expanded={helpOpen}
                 onClick={() => {
                   setHelpOpen((v) => !v);
-                  setLangOpen(false);
                 }}
               >
                 {bar.help}
@@ -89,41 +132,66 @@ function SiteChromeInner({ lang, frHref, enHref, homeHref }: Props) {
                 <div className="site-topbar__panel">
                   <a href={houseHref}>{bar.helpHouse}</a>
                   <a href="tel:+212522208496">{bar.helpPhone}</a>
+                  <div className="site-topbar__fx" role="group" aria-label={bar.currency}>
+                    <span className="site-topbar__fx-label">{bar.currency}</span>
+                    <div className="site-topbar__fx-row">
+                      {CURRENCIES.map((code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          className={`site-topbar__fx-btn${currency === code ? ' is-on' : ''}`}
+                          aria-pressed={currency === code}
+                          onClick={() => setCurrency(code as Currency)}
+                        >
+                          {code}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               ) : null}
             </div>
-            <span className="site-topbar__sep" aria-hidden="true" />
-            <div className="site-topbar__menu">
-              <button
-                type="button"
-                className="site-topbar__link site-topbar__btn"
-                aria-expanded={langOpen}
-                onClick={() => {
-                  setLangOpen((v) => !v);
-                  setHelpOpen(false);
-                }}
+            <span className="site-topbar__sep site-topbar__help" aria-hidden="true" />
+            <nav className="site-topbar__langs" aria-label={bar.countryLang}>
+              <a
+                href={frHref}
+                hrefLang="fr-MA"
+                className="site-topbar__lang"
+                aria-label="Français — Maroc"
+                aria-current={lang === 'fr' ? 'page' : undefined}
               >
-                <span className="site-topbar__flag" aria-hidden="true" />
-                {bar.countryLang}
-                <span className="site-topbar__chev" aria-hidden="true" />
-              </button>
-              {langOpen ? (
-                <div className="site-topbar__panel" role="listbox" aria-label={bar.countryLang}>
-                  <a href={frHref} hrefLang="fr-MA" aria-current={lang === 'fr' ? 'page' : undefined}>
-                    Maroc — FR
-                  </a>
-                  <a href={enHref} hrefLang="en" aria-current={lang === 'en' ? 'page' : undefined}>
-                    Morocco — EN
-                  </a>
-                </div>
-              ) : null}
-            </div>
+                <span className="site-topbar__flag site-topbar__flag--fr" aria-hidden="true" />
+              </a>
+              <a
+                href={enHref}
+                hrefLang="en"
+                className="site-topbar__lang"
+                aria-label="English — Morocco"
+                aria-current={lang === 'en' ? 'page' : undefined}
+              >
+                <span className="site-topbar__flag site-topbar__flag--en" aria-hidden="true" />
+              </a>
+              <a
+                href={esHref}
+                hrefLang="es"
+                className="site-topbar__lang"
+                aria-label="Español — Marruecos"
+                aria-current={lang === 'es' ? 'page' : undefined}
+              >
+                <span className="site-topbar__flag site-topbar__flag--es" aria-hidden="true" />
+              </a>
+            </nav>
           </div>
         </div>
 
         <header className="site-header">
-          <a className="site-header__logo" href={homeHref}>
-            <img src="/images/hedonia-Logo.png" alt="Hédonia" width="160" height="98" />
+          <a className="site-header__brand" href={homeHref}>
+            <img
+              src="/images/hedonia-lockup.svg?v=4"
+              alt="Hédonia"
+              width="649"
+              height="196"
+            />
           </a>
           <div className="site-header__tools">
             <button
@@ -170,7 +238,7 @@ function SiteChromeInner({ lang, frHref, enHref, homeHref }: Props) {
                     <li key={p.id}>
                       <a href={localePath(lang, `/produit/${p.id}`)}>
                         <span>{p.name}</span>
-                        {p.price_min_mad != null ? <span>{formatPrice(p.price_min_mad, lang)}</span> : null}
+                        {p.price_min_mad != null ? <span>{money(p.price_min_mad)}</span> : null}
                       </a>
                     </li>
                   ))}
@@ -181,6 +249,7 @@ function SiteChromeInner({ lang, frHref, enHref, homeHref }: Props) {
         </header>
       </div>
       <CartDrawer lang={lang} />
+      <ClubAside lang={lang} open={clubOpen} onClose={() => setClubOpen(false)} source="topbar" />
     </>
   );
 }

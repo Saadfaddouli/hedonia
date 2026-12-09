@@ -4,10 +4,12 @@ import HouseLine from '../components/seo/HouseLine.astro';
 import ProductBuyBox from '../components/shop/ProductBuyBox';
 import ProductDismiss from '../components/shop/ProductDismiss';
 import ProductGallery from '../components/shop/ProductGallery';
+import PersonalizeStudio from '../components/shop/PersonalizeStudio';
 import { imageAlt, plateFor, ui } from '../i18n/copy';
 import { localePath, type Lang } from '../i18n/locale';
-import { pricePhrase, productShots } from '../lib/catalog';
+import { imageVariants, pricePhrase, productShots } from '../lib/catalog';
 import type { HedoniaProduct } from '../lib/catalog';
+import { personalizeLayout } from '../lib/personalize';
 import {
   breadcrumbJsonLd,
   clip,
@@ -42,14 +44,22 @@ const formats = allProducts()
   .filter((p) => p.name === product.name && p.id !== product.id)
   .sort((a, b) => String(a.format || '').localeCompare(String(b.format || ''), 'fr'));
 const dim = product.dimensions ? product.dimensions.replace(/x/gi, '×') : '';
-const home = lang === 'en' ? '/en' : '/';
+const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
 const path = productPath(product.id, lang);
 const canonical = `https://hedonia.ma${path}`;
+const perso = personalizeLayout(product.id);
 const low = product.price_min_mad;
-const ogImage =
-  (product as HedoniaProduct & { image_variants?: { jpg?: string } }).image_variants?.jpg ||
-  product.product_image ||
-  '/images/hedonia-Logo_rouge.jpeg';
+const heroSrc = product.product_image || product.page_image || '';
+const heroV = heroSrc ? imageVariants(heroSrc, product.image_variants) : null;
+const ogImage = heroV?.jpg || product.product_image || '/images/og-hedonia.jpg';
+const preloadHref = heroV?.avif || heroV?.webp || heroV?.display || ogImage;
+const preloadType = heroV?.avif
+  ? 'image/avif'
+  : heroV?.webp
+    ? 'image/webp'
+    : heroV?.display
+      ? 'image/jpeg'
+      : undefined;
 ---
 
 <BaseLayout
@@ -72,7 +82,14 @@ const ogImage =
   {low != null ? <meta slot="head" property="product:price:amount" content={String(low)} /> : null}
   {low != null ? <meta slot="head" property="product:price:currency" content="MAD" /> : null}
   <meta slot="head" property="og:image:alt" content={imageAlt(product.name, nav, lang)} />
-  <link slot="head" rel="preload" as="image" href={ogImage} fetchpriority="high" />
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    href={preloadHref}
+    fetchpriority="high"
+    {...(preloadType ? { type: preloadType } : {})}
+  />
 
   <article class="pdp" itemscope itemtype="https://schema.org/Product">
     <ProductDismiss client:load href={`${home}#p-${product.id}`} lang={lang} />
@@ -105,6 +122,17 @@ const ogImage =
         }
 
         <ProductBuyBox client:load product={product} lang={lang} />
+        {
+          perso ? (
+            <PersonalizeStudio
+              client:load
+              layout={perso}
+              productName={product.name}
+              dimensions={product.dimensions}
+              lang={lang}
+            />
+          ) : null
+        }
       </div>
     </div>
 
@@ -155,7 +183,6 @@ const ogImage =
 
     <p class="pdp__back">
       <a href={`${home}#p-${product.id}`}>{t.view}</a>
-      <a href={localePath(lang, '/idees-cadeaux')}>{t.gift}</a>
     </p>
     <HouseLine lang={lang} />
   </article>

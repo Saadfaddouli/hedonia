@@ -1,5 +1,29 @@
+# Hédonia Épicerie Fine — https://hedonia.ma
 User-agent: *
 Allow: /
+Disallow: /commande
+Disallow: /en/commande
+Disallow: /boutique
+Disallow: /auth/
+Disallow: /collection-2027
+
+User-agent: Googlebot
+Allow: /
+Disallow: /commande
+Disallow: /en/commande
+Disallow: /boutique
+Disallow: /auth/
+
+User-agent: Googlebot-Image
+Allow: /images/
+Allow: /catalogue/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /commande
+Disallow: /en/commande
+Disallow: /boutique
+Disallow: /auth/
 
 Sitemap: https://hedonia.ma/sitemap-index.xml
 Host: https://hedonia.ma

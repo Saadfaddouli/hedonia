@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import PhoneInput, { isValidPhoneNumber, type Value as PhoneValue } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { cartTotalMad, useCartStore, type CartLine } from '../../store/cartStore';
-import { formatPrice } from '../../lib/catalog';
+import { useCheckoutMoney } from '../../store/currencyStore';
 import { ENTITY, LEGAL } from '../../lib/entity';
 import { ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
@@ -13,6 +13,13 @@ import {
   type Party,
   type PaymentMethod,
 } from '../../lib/submitOrder';
+import {
+  clubOfferLive,
+  joinLoyaltyClub,
+  markClubJoined,
+  readClubJoined,
+  rememberClubPhone,
+} from '../../lib/loyalty';
 
 const TVA_RATE = 0.2;
 /** ICE Maroc : 15 chiffres. */
@@ -21,6 +28,8 @@ const ICE_DIGITS = 15;
 type ReceiptView = {
   ref: string;
   totalMad: number;
+  phone: string;
+  contactName: string;
 };
 
 type GeoSpot = {
@@ -116,7 +125,10 @@ function QuoteSheet({
   party,
   quoteRef,
   paymentMethod,
-  money,
+  moneyMad,
+  moneyTarget,
+  fxForeign,
+  fxRateLabel,
   t,
   canPdf,
   pdfBusy,
@@ -136,7 +148,10 @@ function QuoteSheet({
   party: Party;
   quoteRef: string;
   paymentMethod: PaymentMethod;
-  money: (n: number) => string;
+  moneyMad: (n: number) => string;
+  moneyTarget: (n: number) => string;
+  fxForeign: boolean;
+  fxRateLabel: string;
   t: ReturnType<typeof ui>;
   canPdf: boolean;
   pdfBusy: boolean;
@@ -148,7 +163,7 @@ function QuoteSheet({
   const now = useMemo(() => new Date(), []);
   const today = useMemo(
     () =>
-      new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-MA', {
+      new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang === 'es' ? 'es-ES' : 'fr-MA', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
@@ -157,7 +172,7 @@ function QuoteSheet({
   );
   const time = useMemo(
     () =>
-      new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-MA', {
+      new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang === 'es' ? 'es-ES' : 'fr-MA', {
         hour: '2-digit',
         minute: '2-digit',
       }).format(now),
@@ -248,7 +263,7 @@ function QuoteSheet({
                   </button>
                 </div>
               </td>
-              <td>{money(line.unitPriceMad * line.quantity)}</td>
+              <td>{moneyMad(line.unitPriceMad * line.quantity)}</td>
             </tr>
           ))}
         </tbody>
@@ -257,16 +272,22 @@ function QuoteSheet({
       <div className="quote-a4__sums">
         <p>
           <span>{t.amountHt}</span>
-          <strong>{money(ht)}</strong>
+          <strong>{moneyMad(ht)}</strong>
         </p>
         <p>
           <span>{t.amountTva}</span>
-          <strong>{money(tva)}</strong>
+          <strong>{moneyMad(tva)}</strong>
         </p>
         <p className="quote-a4__total">
           <span>{t.totalTtc}</span>
-          <strong>{money(total)}</strong>
+          <strong>{moneyMad(total)}</strong>
         </p>
+        {fxForeign ? (
+          <p className="quote-a4__fx">
+            <span>{t.fxEquiv.replace('{amount}', moneyTarget(total))}</span>
+            <strong>{t.fxRate.replace('{rate}', fxRateLabel)}</strong>
+          </p>
+        ) : null}
       </div>
 
       <div className="quote-a4__pay" role="radiogroup" aria-label={t.payHow}>
@@ -335,8 +356,8 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const ensureSession = useCartStore((s) => s.ensureSession);
   const sessionId = useCartStore((s) => s.sessionId);
   const t = ui(lang);
-  const money = (n: number) => formatPrice(n, lang);
-  const home = lang === 'en' ? '/en' : '/';
+  const checkoutMoney = useCheckoutMoney(lang);
+  const home = localePath(lang, '/');
   const quoteWrapRef = useRef<HTMLDivElement | null>(null);
 
   const [ready, setReady] = useState(false);
@@ -356,6 +377,9 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReceiptView | null>(null);
+  const [clubBusy, setClubBusy] = useState(false);
+  const [clubDone, setClubDone] = useState(false);
+  const [clubErr, setClubErr] = useState<string | null>(null);
 
   useEffect(() => {
     setOpen(false);
@@ -506,7 +530,14 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
         purchaseOrderPath,
       });
 
-      setReceipt({ ref: result.id, totalMad: result.total_mad || total });
+      rememberClubPhone(tel);
+      setReceipt({
+        ref: result.id,
+        totalMad: result.total_mad || total,
+        phone: tel,
+        contactName,
+      });
+      setClubDone(readClubJoined());
       clear();
     } catch (err) {
       setError(err instanceof Error ? err.message : t.sendFail);
@@ -515,9 +546,31 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     }
   }
 
+  async function activateClub() {
+    if (!receipt || clubBusy || clubDone) return;
+    setClubErr(null);
+    setClubBusy(true);
+    try {
+      await joinLoyaltyClub({
+        phone: receipt.phone,
+        contactName: receipt.contactName,
+        lang,
+        source: 'checkout',
+        orderId: receipt.ref,
+      });
+      markClubJoined(receipt.phone);
+      setClubDone(true);
+    } catch {
+      setClubErr(t.sendFail);
+    } finally {
+      setClubBusy(false);
+    }
+  }
+
   if (!ready) return <div className="order order--shell" aria-hidden />;
 
   if (receipt) {
+    const showClub = clubOfferLive() && Boolean(receipt.phone);
     return (
       <section className="order order--shell order--done order--checkout">
         <div className="order__checkout order__checkout--narrow">
@@ -527,6 +580,30 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
           <p className="order__hint">
             {t.orderRef} · {receipt.ref}
           </p>
+
+          {showClub ? (
+            <div className="order__club">
+              <p className="order__club-k">{t.clubPostTitle}</p>
+              <p className="order__club-line">{t.clubPostLine}</p>
+              <p className="order__club-tel">{receipt.phone}</p>
+              {clubDone ? (
+                <p className="order__club-ok">{t.clubDone}</p>
+              ) : (
+                <>
+                  {clubErr ? <p className="order__err">{clubErr}</p> : null}
+                  <button
+                    type="button"
+                    className="order__go order__go--club"
+                    disabled={clubBusy}
+                    onClick={() => void activateClub()}
+                  >
+                    {clubBusy ? t.sending : t.clubActivate}
+                  </button>
+                </>
+              )}
+            </div>
+          ) : null}
+
           <a className="order__back" href={home}>
             {t.catalogue}
           </a>
@@ -552,13 +629,20 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     );
   }
 
+  /* staticmap.openstreetmap.de est mort (DNS). Embed OSM officiel, même stack que Nominatim. */
   const mapSrc = geo
-    ? `https://staticmap.openstreetmap.de/staticmap.php?center=${geo.lat},${geo.lng}&zoom=14&size=920x360&maptype=mapnik&markers=${geo.lat},${geo.lng},red-pushpin`
+    ? (() => {
+        const dLng = 0.018;
+        const dLat = 0.012;
+        const bbox = `${geo.lng - dLng},${geo.lat - dLat},${geo.lng + dLng},${geo.lat + dLat}`;
+        return `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${encodeURIComponent(`${geo.lat},${geo.lng}`)}`;
+      })()
     : null;
   const kmLabel = geo ? (geo.km < 10 ? geo.km.toFixed(1) : String(Math.round(geo.km))) : '';
 
   const frHref = localePath('fr', '/commande');
   const enHref = localePath('en', '/commande');
+  const esHref = localePath('es', '/commande');
 
   return (
     <div className="order order--shell order--checkout order--desk">
@@ -570,12 +654,18 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
           <a className="order__back-link order__back-link--desk" href={home}>
             ← {t.continueShopping}
           </a>
-          <nav className="order__desk-lang" aria-label={lang === 'en' ? 'Language' : 'Langue'}>
+          <nav
+            className="order__desk-lang"
+            aria-label={lang === 'en' ? 'Language' : lang === 'es' ? 'Idioma' : 'Langue'}
+          >
             <a href={frHref} hrefLang="fr-MA" aria-current={lang === 'fr' ? 'page' : undefined}>
               FR
             </a>
             <a href={enHref} hrefLang="en" aria-current={lang === 'en' ? 'page' : undefined}>
               EN
+            </a>
+            <a href={esHref} hrefLang="es" aria-current={lang === 'es' ? 'page' : undefined}>
+              ES
             </a>
           </nav>
         </header>
@@ -594,7 +684,10 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               party={party}
               quoteRef={quoteRef}
               paymentMethod={paymentMethod}
-              money={money}
+              moneyMad={checkoutMoney.mad}
+              moneyTarget={checkoutMoney.target}
+              fxForeign={checkoutMoney.foreign}
+              fxRateLabel={checkoutMoney.rateLabel}
               t={t}
               canPdf={canPdf}
               pdfBusy={pdfBusy}
@@ -719,7 +812,14 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                   {geo ? (
                     <div className="order__geo">
                       <div className="order__geo-map">
-                        {mapSrc ? <img src={mapSrc} alt="" width={920} height={360} /> : null}
+                        {mapSrc ? (
+                          <iframe
+                            src={mapSrc}
+                            title={geo.label}
+                            loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
+                          />
+                        ) : null}
                       </div>
                       <div className="order__geo-route">
                         <img
@@ -770,7 +870,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                   />
                   <em>{poFile ? poFile.name : t.poUploadHint}</em>
                   <p className="order__po-hint">
-                    {t.poHint.replace('{ref}', quoteRef).replace('{total}', money(total))}
+                    {t.poHint.replace('{ref}', quoteRef).replace('{total}', checkoutMoney.mad(total))}
                   </p>
                 </label>
               )}

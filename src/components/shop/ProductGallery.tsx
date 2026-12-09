@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { imageVariants } from '../../lib/catalog';
 import { ui } from '../../i18n/copy';
 import type { Lang } from '../../i18n/locale';
 
@@ -8,36 +9,47 @@ type Props = {
   lang?: Lang;
 };
 
-function variants(src: string) {
-  const bare = src.replace(/\.(jpe?g|png|webp|avif)$/i, '');
-  return {
-    avif: `${bare}.avif`,
-    webp: `${bare}.webp`,
-    master: src,
-  };
-}
-
+/**
+ * Stage = AVIF/WebP/JPG (léger, LCP).
+ * Lens + modal zoom = master original (PNG/HQ) — scale 2.2 reste net.
+ */
 export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   const list = shots.filter(Boolean);
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [lensOn, setLensOn] = useState(false);
   const [tracking, setTracking] = useState(false);
+  const [fullReady, setFullReady] = useState(false);
   const stageRef = useRef<HTMLButtonElement>(null);
   const imgWrapRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef(0);
   const posRef = useRef({ x: 50, y: 50 });
   const current = list[active] || list[0];
   const t = ui(lang);
-  const v = current ? variants(current) : null;
+  const v = current ? imageVariants(current) : null;
   const zoomLabel = t.close;
   const openLabel = t.zoom;
+  const useFull = Boolean(v && (lensOn || zoom) && fullReady);
 
   useEffect(() => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, []);
+
+  /* Précharge le master HQ dès que la vue active change (zoom net). */
+  useEffect(() => {
+    if (!v?.master) {
+      setFullReady(false);
+      return;
+    }
+    setFullReady(false);
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => setFullReady(true);
+    img.onerror = () => setFullReady(false);
+    img.src = v.master;
+  }, [v?.master]);
 
   useEffect(() => {
     if (!zoom) return;
@@ -97,7 +109,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
         <button
           ref={stageRef}
           type="button"
-          className={`pdp__stage${lensOn ? ' is-lens' : ''}${tracking ? ' is-tracking' : ''}`}
+          className={`pdp__stage${lensOn ? ' is-lens' : ''}${tracking ? ' is-tracking' : ''}${useFull ? ' is-full-res' : ''}`}
           aria-label={openLabel}
           onMouseEnter={onEnter}
           onMouseMove={onMove}
@@ -105,25 +117,40 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
           onClick={() => setZoom(true)}
         >
           <div ref={imgWrapRef} className="pdp__stage-zoom">
-            <picture>
-              <source srcSet={v.avif} type="image/avif" />
-              <source srcSet={v.webp} type="image/webp" />
+            {useFull ? (
               <img
                 src={v.master}
                 alt={alt}
-                width={1600}
-                height={1600}
+                width={2000}
+                height={2000}
                 decoding="async"
-                fetchPriority="high"
                 draggable={false}
               />
-            </picture>
+            ) : (
+              <picture>
+                <source srcSet={v.avif} type="image/avif" />
+                <source srcSet={v.webp} type="image/webp" />
+                <img
+                  src={v.display}
+                  alt={alt}
+                  width={1600}
+                  height={1600}
+                  decoding="async"
+                  fetchPriority="high"
+                  draggable={false}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (v.master && img.src !== v.master) img.src = v.master;
+                  }}
+                />
+              </picture>
+            )}
           </div>
         </button>
         {list.length > 1 ? (
           <div className="pdp__thumbs" role="tablist" aria-label={lang === 'en' ? 'Views' : 'Vues'}>
             {list.map((src, i) => {
-              const tv = variants(src);
+              const tv = imageVariants(src);
               return (
                 <button
                   key={src}
@@ -136,7 +163,18 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
                   <picture>
                     <source srcSet={tv.avif} type="image/avif" />
                     <source srcSet={tv.webp} type="image/webp" />
-                    <img src={tv.master} alt="" width={160} height={160} loading="lazy" decoding="async" />
+                    <img
+                      src={tv.display}
+                      alt=""
+                      width={160}
+                      height={160}
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (tv.master && img.src !== tv.master) img.src = tv.master;
+                      }}
+                    />
                   </picture>
                 </button>
               );
@@ -149,11 +187,8 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
         <div className="pdp-zoom" role="dialog" aria-modal="true" aria-label={openLabel}>
           <button type="button" className="pdp-zoom__scrim" aria-label={zoomLabel} onClick={() => setZoom(false)} />
           <div className="pdp-zoom__frame">
-            <picture>
-              <source srcSet={v.avif} type="image/avif" />
-              <source srcSet={v.webp} type="image/webp" />
-              <img src={v.master} alt={alt} width={2000} height={2000} decoding="async" />
-            </picture>
+            {/* Modal = toujours master original (qualité 100%). */}
+            <img src={v.master} alt={alt} width={2400} height={2400} decoding="async" />
             <button type="button" className="pdp-zoom__close" onClick={() => setZoom(false)}>
               {zoomLabel}
             </button>

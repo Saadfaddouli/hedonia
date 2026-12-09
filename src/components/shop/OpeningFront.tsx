@@ -49,16 +49,12 @@ export default function OpeningFront({ lang, onOpenIndex, onSelectFamily }: Prop
                 <div className="front-triptych__sticky">
                   <img
                     className="front-triptych__brand"
-                    src="/images/hedonia-wordmark.png"
-                    alt={lang === 'en' ? 'Hedonia' : 'Hédonia'}
+                    src="/images/hedonia-lockup.svg?v=4"
+                    alt={t.brandFine}
                     width="649"
-                    height="150"
+                    height="196"
                   />
-                  <p className="front-triptych__discover">
-                    {lang === 'en'
-                      ? 'Discover our new 2026-27 collection'
-                      : 'Découvrez notre nouvelle collection 2026-27'}
-                  </p>
+                  <p className="front-triptych__discover">{t.discoverLine}</p>
                   <div className="front-triptych__track">
                     {spread.cells.map((cell, i) => (
                       <article
@@ -81,6 +77,34 @@ export default function OpeningFront({ lang, onOpenIndex, onSelectFamily }: Prop
                               height="1200"
                               loading="eager"
                             />
+                            {i === 1 ? (
+                              <span className="front-triptych__scroll" aria-hidden="true">
+                                <svg
+                                  className="front-triptych__scroll-arrows"
+                                  viewBox="0 0 24 28"
+                                  width="18"
+                                  height="22"
+                                  fill="none"
+                                >
+                                  <path
+                                    className="front-triptych__scroll-chevron front-triptych__scroll-chevron--a"
+                                    d="M6.5 9.5 12 15l5.5-5.5"
+                                    stroke="currentColor"
+                                    strokeWidth="1"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                  <path
+                                    className="front-triptych__scroll-chevron front-triptych__scroll-chevron--b"
+                                    d="M6.5 15 12 20.5 17.5 15"
+                                    stroke="currentColor"
+                                    strokeWidth="1"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              </span>
+                            ) : null}
                           </span>
                           <span className="front-triptych__copy">
                             <span className="front-triptych__title">{cell.title}</span>

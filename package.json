@@ -32,6 +32,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.8",
+    "@astrojs/language-server": "2.16.16",
     "typescript": "^5.9.3"
   },
   "engines": {

@@ -13,18 +13,22 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = ui(lang);
-const home = lang === 'en' ? '/en' : '/';
+const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
 const housePath = localePath(lang, '/maison');
 
 const title =
   lang === 'en'
     ? 'Hedonia Fine Grocery, 29 rue Imam El Aloussi — The Deli, Casablanca'
-    : 'Hédonia Épicerie Fine, 29 rue Imam El Aloussi — The Deli, Casablanca';
+    : lang === 'es'
+      ? 'Hedonia Ultramarinos Finos, 29 rue Imam El Aloussi — The Deli, Casablanca'
+      : 'Hédonia Épicerie Fine, 29 rue Imam El Aloussi — The Deli, Casablanca';
 
 const description = clip(
   lang === 'en'
     ? `Hedonia Fine Grocery, ${ENTITY.street}. The Deli by Hedonia, ${DELI.street}, ${ENTITY.locality}. ${DELI.phoneDisplay}. Monday–Saturday, 9:30–19:30.`
-    : `Hédonia Épicerie Fine, ${ENTITY.street}. The Deli by Hedonia, ${DELI.street}, ${ENTITY.locality}. ${DELI.phoneDisplay}. Lundi–samedi, 9 h 30 – 19 h 30.`,
+    : lang === 'es'
+      ? `Hedonia Ultramarinos Finos, ${ENTITY.street}. The Deli by Hedonia, ${DELI.street}, ${ENTITY.locality}. ${DELI.phoneDisplay}. Lunes–sábado, 9:30–19:30.`
+      : `Hédonia Épicerie Fine, ${ENTITY.street}. The Deli by Hedonia, ${DELI.street}, ${ENTITY.locality}. ${DELI.phoneDisplay}. Lundi–samedi, 9 h 30 – 19 h 30.`,
   170,
 );
 ---

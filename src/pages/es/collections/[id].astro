@@ -1,0 +1,20 @@
+---
+import CollectionView from '../../../views/CollectionView.astro';
+import { PDF_FAMILY_ORDER } from '../../../lib/catalog';
+import { allProducts } from '../../../lib/seo';
+
+export function getStaticPaths() {
+  const products = allProducts();
+  return PDF_FAMILY_ORDER.map((id) => ({
+    params: { id },
+    props: {
+      products: products.filter((p) => p.collection_id === id),
+    },
+  }));
+}
+
+const { id } = Astro.params;
+const { products } = Astro.props;
+---
+
+<CollectionView id={id!} products={products} lang="es" />

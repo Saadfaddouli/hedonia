@@ -28,18 +28,22 @@ const stats = catalogStats();
 const products = allProducts();
 const min = formatPrice(stats.min, lang);
 const max = formatPrice(stats.max, lang);
-const home = lang === 'en' ? '/en' : '/';
+const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
 const giftPath = localePath(lang, '/idees-cadeaux');
 
 const title =
   lang === 'en'
     ? 'Gift ideas, 2027 Collection — Hedonia Casablanca'
-    : 'Idées cadeaux Collection 2027 — Hédonia Casablanca';
+    : lang === 'es'
+      ? 'Ideas de regalo, Colección 2027 — Hedonia Casablanca'
+      : 'Idées cadeaux Collection 2027 — Hédonia Casablanca';
 
 const description = clip(
   lang === 'en'
     ? `Hedonia gifts from ${min} to ${max}: Ramadan, the object that stays, the red signature, a company hamper. 29 rue de l’Imam El Aloussi, and The Deli at 25.`
-    : `Cadeaux Hédonia de ${min} à ${max} : Ramadan, objet qui reste, signature rouge, coffret d’entreprise. 29 rue de l’Imam El Aloussi, et The Deli au 25.`,
+    : lang === 'es'
+      ? `Regalos Hedonia de ${min} a ${max}: Ramadán, el objeto que permanece, la firma roja, un estuche de empresa. 29 rue de l’Imam El Aloussi, y The Deli en el 25.`
+      : `Cadeaux Hédonia de ${min} à ${max} : Ramadan, objet qui reste, signature rouge, coffret d’entreprise. 29 rue de l’Imam El Aloussi, et The Deli au 25.`,
   170,
 );
 
@@ -47,8 +51,8 @@ const occasions = OCCASIONS.map((occasion) => {
   const en = OCCASION_EN[occasion.id];
   return {
     ...occasion,
-    title: lang === 'en' && en ? en.title : occasion.title,
-    line: lang === 'en' && en ? en.line : occasion.line,
+    title: lang !== 'fr' && en ? en.title : occasion.title,
+    line: lang !== 'fr' && en ? en.line : occasion.line,
     picks: pickSpread(productsInFamilies(occasion.families)),
   };
 });
@@ -57,14 +61,14 @@ const bands = BUDGETS.map((band) => {
   const list = products.filter((p) => p.price_min_mad != null && band.test(p.price_min_mad));
   return {
     ...band,
-    label: lang === 'en' ? BUDGET_EN[band.id] || band.label : band.label,
+    label: lang !== 'fr' ? BUDGET_EN[band.id] || band.label : band.label,
     count: list.length,
     picks: pickSpread(list, 4),
   };
 });
 
 const faqs =
-  lang === 'en'
+  lang !== 'fr'
     ? [
         {
           q: 'What budget for a Hedonia gift?',
@@ -124,7 +128,9 @@ const faqs =
       {
         lang === 'en'
           ? `2027 Collection, ${stats.count} pieces, from ${min} to ${max}. Choose by occasion or by budget. Prices are catalogue prices, in Moroccan dirhams.`
-          : `Collection 2027, ${stats.count} pièces, de ${min} à ${max}. Le choix se fait par occasion ou par budget. Les prix sont ceux du catalogue, en dirhams.`
+          : lang === 'es'
+            ? `Colección 2027, ${stats.count} piezas, de ${min} a ${max}. Elija por ocasión o por presupuesto. Los precios son los del catálogo, en dírhams.`
+            : `Collection 2027, ${stats.count} pièces, de ${min} à ${max}. Le choix se fait par occasion ou par budget. Les prix sont ceux du catalogue, en dirhams.`
       }
     </p>
     <HouseLine lang={lang} />

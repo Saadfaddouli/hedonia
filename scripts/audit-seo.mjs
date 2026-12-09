@@ -35,13 +35,20 @@ for (const f of files) {
     }
   }
   if (html.includes('15 rue des Rossignols')) fail.push(`${rel} old address`);
-  if (!html.includes('hreflang="fr-MA"') || !html.includes('hreflang="en"') || !html.includes('hreflang="x-default"')) {
+  if (
+    !html.includes('hreflang="fr-MA"') ||
+    !html.includes('hreflang="en"') ||
+    !html.includes('hreflang="es"') ||
+    !html.includes('hreflang="x-default"')
+  ) {
     fail.push(`${rel} hreflang`);
   }
   const isEn = rel.includes('/en/') || rel.endsWith('/en/index.html') || rel.endsWith('/dist/en/index.html');
+  const isEs = rel.includes('/es/') || rel.endsWith('/es/index.html') || rel.endsWith('/dist/es/index.html');
   if (isEn && !html.includes('lang="en"')) fail.push(`${rel} html lang`);
-  if (!isEn && !html.includes('lang="fr-MA"')) fail.push(`${rel} html lang`);
-  if (isEn && rel.includes('/produit/') && !html.includes('MAD ')) fail.push(`${rel} en price`);
+  if (isEs && !html.includes('lang="es"')) fail.push(`${rel} html lang`);
+  if (!isEn && !isEs && !html.includes('lang="fr-MA"')) fail.push(`${rel} html lang`);
+  if ((isEn || isEs) && rel.includes('/produit/') && !html.includes('MAD ')) fail.push(`${rel} locale price`);
   if (rel.includes('/produit/')) {
     products++;
     if (html.includes('"@type":"Product"') && html.includes('"priceCurrency":"MAD"')) withProduct++;

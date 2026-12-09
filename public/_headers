@@ -7,3 +7,15 @@
 
 /images/*
   Cache-Control: public, max-age=604800
+
+/logo-hedonia.ico
+  Cache-Control: public, max-age=604800
+  Content-Type: image/x-icon
+
+/favicon.ico
+  Cache-Control: public, max-age=604800
+  Content-Type: image/x-icon
+
+/site.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=86400

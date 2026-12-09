@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CrawlShell from '../../components/seo/CrawlShell.astro';
+import BoutiqueApp from '../../components/shop/BoutiqueApp';
+import { homeItemListJsonLd, allProducts, catalogStats, clip } from '../../lib/seo';
+import { formatPrice } from '../../lib/catalog';
+import '../../styles/boutique.css';
+
+const initialProducts = allProducts();
+const stats = catalogStats();
+const title = 'Hedonia Ultramarinos Finos | Nueva colección 2026-2027 — Casablanca';
+const description = clip(
+  `Ultramarinos finos en Casablanca, 29 rue de l’Imam El Aloussi. The Deli by Hedonia, 25 rue de l’Imam El Aloussi. Nueva colección 2026-2027: ${stats.count} estuches y bandejas, de ${formatPrice(stats.min, 'es')} a ${formatPrice(stats.max, 'es')}.`,
+  170,
+);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical="https://hedonia.ma/es"
+  lang="es"
+  path="/"
+  jsonLd={[homeItemListJsonLd('es')]}
+>
+  <CrawlShell lang="es" />
+  <BoutiqueApp client:load initialProducts={initialProducts} lang="es" />
+</BaseLayout>
+
+<style is:global>
+  html:has(.boutique),
+  body:has(.boutique) {
+    height: 100%;
+    overflow: hidden;
+    background: #fff;
+    background-image: none;
+  }
+</style>

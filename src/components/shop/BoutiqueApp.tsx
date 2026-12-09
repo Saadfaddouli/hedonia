@@ -124,6 +124,7 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
   const [indexOpen, setIndexOpen] = useState(false);
   const [openingLive, setOpeningLive] = useState(true);
   const openingLiveRef = useRef(true);
+  const reopenGuardRef = useRef(0);
   const activeIdRef = useRef<string>(OPENING_ID);
   const anchorLockRef = useRef(false);
   const [coverSrc, setCoverSrc] = useState<string | null>(null);
@@ -134,6 +135,7 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
   const activeGroup = groups[activeIndex];
   const activePlate =
     activeGroup && active !== OPENING_ID ? plateFor(activeGroup.id, lang) : undefined;
+  /* Ouverture = stage OFF (desktop + mobile). Catalogue = cover stage. */
   const stageOff = openingLive;
 
   const giftGroups = useMemo(() => groups.filter((g) => g.id !== 'epicerie-fine'), [groups]);
@@ -223,6 +225,7 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
 
     type LenisApi = {
       scroll: number;
+      limit: number;
       resize: () => void;
       scrollTo: (v: number, o?: { immediate?: boolean; duration?: number }) => void;
       on: (e: string, cb: () => void) => void;
@@ -254,11 +257,21 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
         return;
       }
 
-      /* Handoff ouverture → catalogue : fin scrub → land y=0 (sinon Lenis garde ~runway et saute plate). */
+      /* Handoff ouverture → catalogue : fin scrub → land y=0. */
       if (openingLiveRef.current) {
+        /* Garde post scroll-back : ignore 1 handoff pendant que le pinTail se pose. */
+        if (performance.now() < reopenGuardRef.current) {
+          setActiveSafe(OPENING_ID);
+          return;
+        }
         const runway = root.querySelector<HTMLElement>('.front-triptych__runway');
+        /*
+         * Séparation native : même critère fold (bottom > rootH),
+         * jamais un seuil mobile-only branché dans le path desktop.
+         * Timing = hauteur runway CSS (160dvh desktop / 210dvh @media mobile).
+         */
         const stillOpen = runway
-          ? runway.getBoundingClientRect().top > rootTop - rootH * 0.55
+          ? runway.getBoundingClientRect().bottom > rootTop + rootH + 2
           : ouverture.getBoundingClientRect().bottom > rootTop + rootH * 0.22;
         if (stillOpen) {
           setActiveSafe(OPENING_ID);
@@ -295,21 +308,36 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
       if (best) setActiveSafe(best.id);
     };
 
-    /* Haut catalogue + molette haut → réouvre l’ouverture (sans afterLayout / resync). */
+    /*
+     * Haut catalogue + molette haut → réouvre l’ouverture près de la FIN de runway.
+     * - y=0 → molette haut morte
+     * - y=limit exact → sync handoff immédiat + 2e pin → jump fin catalogue
+     * → limit - marge : stillOpen reste true, scrub-back possible.
+     * flushSync : DOM is-opening avant resize/limit.
+     */
     const onWheel = (e: WheelEvent) => {
       if (openingLiveRef.current || scrollY() > 4 || e.deltaY >= 0) return;
       openingLiveRef.current = true;
-      setOpeningLive(true);
-      setActiveSafe(OPENING_ID);
-      requestAnimationFrame(() => {
+      reopenGuardRef.current = performance.now() + 220;
+      activeIdRef.current = OPENING_ID;
+      flushSync(() => {
+        setOpeningLive(true);
+        setActive(OPENING_ID);
+      });
+      const pinTail = () => {
         const lenis = getLenis();
         lenis?.resize();
-        lenis?.scrollTo(0, { immediate: true });
-      });
+        const end = Math.max(0, (lenis?.limit ?? 0) - 64);
+        lenis?.scrollTo(end, { immediate: true });
+        root.scrollTop = end;
+      };
+      pinTail();
+      requestAnimationFrame(pinTail);
     };
 
     sync();
-    root.addEventListener('wheel', onWheel, { passive: true });
+    const wheelHost = root.closest<HTMLElement>('.boutique') || root;
+    wheelHost.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('resize', sync);
 
     let lenis: LenisApi | null = null;
@@ -334,7 +362,7 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
       window.clearTimeout(lenisReady);
       lenis?.off('scroll', sync);
       root.removeEventListener('scroll', onRootScroll);
-      root.removeEventListener('wheel', onWheel);
+      wheelHost.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', sync);
     };
   }, [giftGroups]);
@@ -390,10 +418,12 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
     if (!coverSrc) {
       setCoverSrc(stageCover.src);
       setCoverLabel(stageCover.label);
+      setCoverSwap(false);
       return;
     }
     if (coverSrc === stageCover.src) {
       setCoverLabel(stageCover.label);
+      setCoverSwap(false);
       return;
     }
     setCoverSwap(true);

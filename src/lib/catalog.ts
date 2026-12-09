@@ -1,3 +1,5 @@
+import { mediaUrl } from './media';
+
 export type PricePackage = {
   kind: string;
   weight_g: number | null;
@@ -14,6 +16,17 @@ export type ProductBadge = {
   tone?: 'light' | 'dark' | 'sand';
 };
 
+/** Variantes CDN (AVIF/WebP/JPG) — qualité web ~q80, master = original. */
+export type ImageVariantSet = {
+  avif: string;
+  webp: string;
+  jpg: string;
+  /** Original (souvent PNG) — zoom / fullscreen. */
+  master: string;
+  /** Fallback <img> léger (JPG). */
+  display: string;
+};
+
 export type HedoniaProduct = {
   id: string;
   name: string;
@@ -27,6 +40,7 @@ export type HedoniaProduct = {
   page_image: string | null;
   product_image?: string | null;
   gallery?: string[] | null;
+  image_variants?: Omit<ImageVariantSet, 'master' | 'display'> | null;
   price_min_mad: number | null;
   price_max_mad: number | null;
   badges?: ProductBadge[] | null;
@@ -197,13 +211,22 @@ export function productShots(product: HedoniaProduct, max = 2): string[] {
   return list.slice(0, max);
 }
 
-/** Chemins AVIF / WebP dérivés du master (même stem). */
-export function imageVariants(src: string) {
+/**
+ * Chemins AVIF / WebP / JPG dérivés du master (même stem).
+ * Affichage listing/PDP = AVIF→WebP→JPG. Zoom = master (PNG/original).
+ */
+export function imageVariants(
+  src: string,
+  known?: HedoniaProduct['image_variants'] | null,
+): ImageVariantSet {
   const bare = src.replace(/\.(jpe?g|png|webp|avif)$/i, '');
+  const jpg = known?.jpg || (/\.jpe?g$/i.test(src) ? src : `${bare}.jpg`);
   return {
-    avif: `${bare}.avif`,
-    webp: `${bare}.webp`,
+    avif: known?.avif || `${bare}.avif`,
+    webp: known?.webp || `${bare}.webp`,
+    jpg,
     master: src,
+    display: jpg,
   };
 }
 
@@ -230,11 +253,21 @@ export function productRowSpans(products: HedoniaProduct[]): Array<'full' | 'hal
   return span;
 }
 
-export function packageLabel(pkg: PricePackage): string {
+export function packageLabel(pkg: PricePackage, lang: 'fr' | 'en' | 'es' = 'fr'): string {
   if (pkg.fill_label) return pkg.fill_label;
   if (pkg.weight_label) return pkg.weight_label;
-  if (pkg.kind === 'epicerie_fine_fill') return 'Assortiment épicerie fine';
-  if (pkg.kind === 'etui_fill') return 'Garniture';
+  if (pkg.kind === 'epicerie_fine_fill') {
+    if (lang === 'en') return 'Fine grocery assortment';
+    if (lang === 'es') return 'Surtido de ultramarinos finos';
+    return 'Assortiment épicerie fine';
+  }
+  if (pkg.kind === 'etui_fill') {
+    if (lang === 'en') return 'Signature fill';
+    if (lang === 'es') return 'Relleno signature';
+    return 'Garniture';
+  }
+  if (lang === 'en') return `Level ${pkg.price_level}`;
+  if (lang === 'es') return `Nivel ${pkg.price_level}`;
   return `Niveau ${pkg.price_level}`;
 }
 
@@ -246,14 +279,16 @@ export function formatMad(value: number): string {
   }).format(value);
 }
 
-export function formatPrice(value: number, lang: 'fr' | 'en' = 'fr'): string {
-  if (lang === 'en') {
-    return `MAD ${new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(value)}`;
+/** Affichage SSR / SEO — toujours MAD (source de vérité). Devise client via useMoney. */
+export function formatPrice(value: number, lang: 'fr' | 'en' | 'es' = 'fr'): string {
+  if (lang === 'en' || lang === 'es') {
+    const loc = lang === 'es' ? 'es-ES' : 'en-GB';
+    return `MAD ${new Intl.NumberFormat(loc, { maximumFractionDigits: 0 }).format(value)}`;
   }
   return formatMad(value);
 }
 
-export function pricePhrase(product: HedoniaProduct, lang: 'fr' | 'en' = 'fr'): string {
+export function pricePhrase(product: HedoniaProduct, lang: 'fr' | 'en' | 'es' = 'fr'): string {
   const prices = (product.packages || []).map((p) => p.price_mad).filter((n) => Number.isFinite(n));
   const money = (n: number) => formatPrice(n, lang);
   if (!prices.length) {
@@ -319,8 +354,8 @@ export function groupByCollection(products: HedoniaProduct[]): CollectionGroup[]
         id,
         label: p.collection,
         products: [],
-        cover: spread?.cover ?? null,
-        mark: spread?.mark ?? null,
+        cover: spread?.cover ? mediaUrl(spread.cover) : null,
+        mark: spread?.mark ? mediaUrl(spread.mark) : null,
       });
     }
     map.get(id)!.products.push(p);

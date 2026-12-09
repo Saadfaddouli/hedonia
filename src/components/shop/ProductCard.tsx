@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { HedoniaProduct, PricePackage } from '../../lib/catalog';
-import { formatPrice, packageLabel, productShots } from '../../lib/catalog';
+import { packageLabel, productShots } from '../../lib/catalog';
+import { useMoney } from '../../store/currencyStore';
 import { imageAlt, ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
 import { useCartStore } from '../../store/cartStore';
 import { useAddFeedback } from '../../hooks/useAddFeedback';
+import ProductShot from './ProductShot';
 
 function isProductPixel(r: number, g: number, b: number, a: number) {
   if (a < 24) return false;
@@ -149,7 +151,7 @@ function closeupShot(item: HedoniaProduct) {
 function badgeLabel(item: HedoniaProduct, lang: Lang) {
   const badges = item.badges || [];
   return badges.map((badge) => ({
-    label: lang === 'en' ? badge.label_en || badge.label : badge.label,
+    label: lang === 'fr' ? badge.label : badge.label_en || badge.label,
     tone: badge.tone || 'light',
   }));
 }
@@ -206,17 +208,21 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
   }, [product]);
 
   const fillHint = useMemo(() => {
-    if (product.fill_type === 'epicerie_fine') return lang === 'en' ? 'Fine grocery assortment' : 'Assortiment épicerie fine';
-    if (product.fill_type === 'etui_signature') return lang === 'en' ? 'Signature case' : 'Étui signature';
+    if (product.fill_type === 'epicerie_fine') return t.fillEpicerie;
+    if (product.fill_type === 'etui_signature') return t.fillEtui;
     return null;
-  }, [product.fill_type, lang]);
-  const money = (n: number) => formatPrice(n, lang);
+  }, [product.fill_type, t.fillEpicerie, t.fillEtui]);
+  const money = useMoney(lang);
   const addLabel = (name: string, detail: string) =>
-    lang === 'en' ? `Add ${name}, ${detail}` : `Ajouter ${name}, ${detail}`;
+    lang === 'en'
+      ? `Add ${name}, ${detail}`
+      : lang === 'es'
+        ? `Añadir ${name}, ${detail}`
+        : `Ajouter ${name}, ${detail}`;
   const altFor = (item: HedoniaProduct) => imageAlt(item.name, item.collection, lang);
   const hrefFor = (id: string) => localePath(lang, `/produit/${id}`);
-  const dimWord = lang === 'en' ? 'Size' : 'Dim';
-  const refWord = lang === 'en' ? 'Ref.' : 'Réf';
+  const dimWord = t.dim;
+  const refWord = t.ref;
 
   const ref = product.ref ? String(product.ref) : '';
   const showRef = ref && !ref.startsWith('NOREF') && !ref.startsWith('ETUI-');
@@ -282,13 +288,11 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
           {compose === 'columns' && primaryShot(item) ? (
             <a className="product__visual product__shot product__hit" href={hrefFor(item.id)} aria-label={item.name}>
               {renderBadges(item)}
-              <img
-                src={primaryShot(item)}
+              <ProductShot
+                src={primaryShot(item)!}
                 alt={altFor(item)}
-                width={960}
-                height={1200}
                 sizes="(max-width: 900px) 80vw, 36vw"
-                decoding="async"
+                onReady={placeShot}
               />
             </a>
           ) : null}
@@ -301,13 +305,13 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
             <div className="product__levels">
               {pkgs.map((pkg, i) => (
                 <div key={`${pkg.price_level}-${pkg.price_mad}-${i}`} className="product__level">
-                  <span>{packageLabel(pkg)}</span>
+                  <span>{packageLabel(pkg, lang)}</span>
                   <span>{money(pkg.price_mad)}</span>
                   <AddBtn
                     itemKey={`${item.id}-${pkg.price_level}-${pkg.price_mad}`}
                     item={item}
                     pkg={pkg}
-                    label={addLabel(item.name, `${packageLabel(pkg)}, ${money(pkg.price_mad)}`)}
+                    label={addLabel(item.name, `${packageLabel(pkg, lang)}, ${money(pkg.price_mad)}`)}
                   />
                 </div>
               ))}
@@ -353,7 +357,7 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
                   aria-label={item.name}
                 >
                   {renderBadges(item)}
-                  <img src={src} alt={altFor(item)} width={960} height={1200} sizes="(max-width: 900px) 46vw, 40vw" decoding="async" />
+                  <ProductShot src={src} alt={altFor(item)} sizes="(max-width: 900px) 46vw, 40vw" onReady={placeShot} />
                 </a>
               ) : null;
             })}
@@ -367,7 +371,7 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
               tabIndex={-1}
               aria-hidden="true"
             >
-              <img src={end} alt="" width={960} height={1200} sizes="(max-width: 900px) 46vw, 36vw" decoding="async" />
+              <ProductShot src={end} alt="" sizes="(max-width: 900px) 46vw, 36vw" onReady={placeShot} />
             </a>
             {hero ? (
               <a
@@ -376,13 +380,11 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
                 aria-label={formats[0].name}
               >
               {renderBadges(formats[0])}
-                <img
+                <ProductShot
                   src={hero}
                   alt={altFor(formats[0])}
-                  width={960}
-                  height={1200}
                   sizes="(max-width: 900px) 46vw, 36vw"
-                  decoding="async"
+                  onReady={placeShot}
                 />
               </a>
             ) : null}
@@ -395,13 +397,11 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
             aria-label={formats[0].name}
           >
             {renderBadges(formats[0])}
-            <img
+            <ProductShot
               src={hero}
               alt={altFor(formats[0])}
-              width={960}
-              height={1200}
               sizes="(max-width: 900px) 80vw, 42vw"
-              decoding="async"
+              onReady={placeShot}
             />
           </a>
         ) : null}
@@ -436,17 +436,11 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
           aria-hidden={i === 0 ? undefined : true}
         >
           {i === 0 ? renderBadges(product) : null}
-          <img
+          <ProductShot
             src={src}
             alt={i === 0 ? altFor(product) : ''}
-            width={960}
-            height={1200}
             sizes="(max-width: 900px) 46vw, 28vw"
-            decoding="async"
-            ref={(node) => {
-              if (node?.complete && node.naturalWidth) placeShot(node);
-            }}
-            onLoad={(event) => placeShot(event.currentTarget)}
+            onReady={placeShot}
           />
         </a>
       ))}
@@ -462,13 +456,13 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
         <div className="product__levels">
           {packages.map((pkg, i) => (
             <div key={`${pkg.price_level}-${pkg.price_mad}-${i}`} className="product__level">
-              <span>{packageLabel(pkg)}</span>
+              <span>{packageLabel(pkg, lang)}</span>
               <span>{money(pkg.price_mad)}</span>
               <AddBtn
                 itemKey={`${product.id}-${pkg.price_level}-${pkg.price_mad}`}
                 item={product}
                 pkg={pkg}
-                label={addLabel(product.name, `${packageLabel(pkg)}, ${money(pkg.price_mad)}`)}
+                label={addLabel(product.name, `${packageLabel(pkg, lang)}, ${money(pkg.price_mad)}`)}
               />
             </div>
           ))}

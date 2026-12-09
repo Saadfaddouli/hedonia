@@ -8,18 +8,31 @@ import {
 } from './catalog';
 import { imageAlt, imageSeoName, plateFor } from '../i18n/copy';
 import { localePath, type Lang } from '../i18n/locale';
-import { ENTITY, DELI, ORG_ID, SITE, SITE_ID } from './entity';
+import { BRAND_ASSETS, ENTITY, DELI, ORG_ID, SITE, SITE_ID } from './entity';
 import { mediaUrl, mediaUrls } from './media';
 
 type RawCatalog = { products?: HedoniaProduct[] };
 
+type RawProduct = HedoniaProduct & {
+  image_variants?: { avif?: string; webp?: string; jpg?: string } | null;
+};
+
 export function allProducts(): HedoniaProduct[] {
-  const list = (rawCatalog as RawCatalog).products || [];
+  const list = ((rawCatalog as RawCatalog).products || []) as RawProduct[];
   return list.map((p) => {
     const image = mediaUrl(p.product_image || p.page_image || null) || null;
     const gallery = mediaUrls(
       p.gallery?.length ? p.gallery : p.product_image || p.page_image ? [p.product_image || p.page_image] : [],
     );
+    const rawV = p.image_variants;
+    const image_variants =
+      rawV?.avif || rawV?.webp || rawV?.jpg
+        ? {
+            avif: mediaUrl(rawV.avif || '') || '',
+            webp: mediaUrl(rawV.webp || '') || '',
+            jpg: mediaUrl(rawV.jpg || '') || '',
+          }
+        : null;
     return {
       id: p.id,
       name: p.name,
@@ -33,6 +46,7 @@ export function allProducts(): HedoniaProduct[] {
       page_image: image,
       product_image: image,
       gallery: gallery.length ? gallery : image ? [image] : [],
+      image_variants,
       price_min_mad: p.price_min_mad,
       price_max_mad: p.price_max_mad,
       badges: p.badges || [],
@@ -117,20 +131,28 @@ export function productPitch(product: HedoniaProduct, lang: Lang = 'fr'): string
   const first = raw.split(/(?<=[.!?])\s+/)[0]?.trim() || '';
   if (first) return first;
   if (labels.length) {
-    return lang === 'en' ? `Filled with ${labels.join(' · ')}.` : `Garnie de ${labels.join(' · ')}.`;
+    if (lang === 'en') return `Filled with ${labels.join(' · ')}.`;
+    if (lang === 'es') return `Relleno de ${labels.join(' · ')}.`;
+    return `Garnie de ${labels.join(' · ')}.`;
   }
   if (product.fill_type === 'epicerie_fine') {
-    return lang === 'en' ? 'A fine-grocery hamper, ready to give.' : 'Coffret d’épicerie fine, prêt à offrir.';
+    if (lang === 'en') return 'A fine-grocery hamper, ready to give.';
+    if (lang === 'es') return 'Estuche de ultramarinos finos, listo para regalar.';
+    return 'Coffret d’épicerie fine, prêt à offrir.';
   }
   if (product.fill_type === 'etui_signature') {
-    return lang === 'en' ? 'Signature case, marked with the house H.' : 'Étui signature au H de la maison.';
+    if (lang === 'en') return 'Signature case, marked with the house H.';
+    if (lang === 'es') return 'Estuche signature con la H de la casa.';
+    return 'Étui signature au H de la maison.';
   }
   if (brands.length) {
-    return lang === 'en'
-      ? `With ${brands.join(' and ')}.`
-      : `Avec ${brands.join(' et ')}.`;
+    if (lang === 'en') return `With ${brands.join(' and ')}.`;
+    if (lang === 'es') return `Con ${brands.join(' y ')}.`;
+    return `Avec ${brands.join(' et ')}.`;
   }
-  return lang === 'en' ? 'Filled with exceptional chocolates.' : 'Garnie de chocolats d’exception.';
+  if (lang === 'en') return 'Filled with exceptional chocolates.';
+  if (lang === 'es') return 'Relleno de chocolates de excepción.';
+  return 'Garnie de chocolats d’exception.';
 }
 
 /** Meta / JSON-LD : court, utile, sans adresse ni répétition de prix. */
@@ -145,7 +167,7 @@ export function productBlurb(product: HedoniaProduct, lang: Lang = 'fr'): string
     family,
     pitch,
     price,
-    ref ? (lang === 'en' ? `Ref. ${ref}` : `Réf. ${ref}`) : '',
+    ref ? (lang === 'en' ? `Ref. ${ref}` : lang === 'es' ? `Ref. ${ref}` : `Réf. ${ref}`) : '',
   ].filter(Boolean);
   return bits.join(' — ').replace(/\s+/g, ' ');
 }
@@ -165,8 +187,12 @@ export function organizationJsonLd() {
     name: ENTITY.name,
     alternateName: [...ENTITY.alternateName],
     url: SITE,
-    logo: absUrl('/images/hedonia-Logo.png'),
-    image: absUrl('/images/hedonia-Logo_rouge.jpeg'),
+    logo: absUrl(BRAND_ASSETS.logoPng),
+    image: [
+      absUrl(BRAND_ASSETS.ogDefault),
+      absUrl(BRAND_ASSETS.ogSquare),
+      absUrl(BRAND_ASSETS.logoPng),
+    ],
     description: `Épicerie fine à ${ENTITY.locality}, fondée en ${ENTITY.foundingDate} par ${ENTITY.founder}. Nouvelle collection 2026-2027 : ${stats.count} pièces, de ${formatMad(stats.min)} à ${formatMad(stats.max)}.`,
     telephone: ENTITY.phone,
     email: ENTITY.email,
@@ -315,7 +341,7 @@ export function productJsonLd(product: HedoniaProduct, lang: Lang = 'fr') {
     name: product.format ? `${product.name} · ${product.format}` : product.name,
     description: productBlurb(product, lang),
     image: productImages(product, lang),
-    inLanguage: lang === 'en' ? 'en' : 'fr-MA',
+    inLanguage: lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'fr-MA',
     sku: ref || undefined,
     mpn: ref || undefined,
     category: product.collection,
@@ -349,8 +375,13 @@ export function homeItemListJsonLd(lang: Lang = 'fr') {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     '@id': `${absUrl(localePath(lang, '/'))}#collection-2027`,
-    name: lang === 'en' ? 'New collection 2026-2027' : 'Nouvelle collection 2026-2027',
-    inLanguage: lang === 'en' ? 'en' : 'fr-MA',
+    name:
+      lang === 'en'
+        ? 'New collection 2026-2027'
+        : lang === 'es'
+          ? 'Nueva colección 2026-2027'
+          : 'Nouvelle collection 2026-2027',
+    inLanguage: lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'fr-MA',
     numberOfItems: PDF_FAMILY_ORDER.length,
     itemListElement: PDF_FAMILY_ORDER.map((id, i) => ({
       '@type': 'ListItem',
@@ -382,12 +413,19 @@ export function aboutPageJsonLd(lang: Lang = 'fr') {
     '@type': 'AboutPage',
     '@id': `${url}#about`,
     url,
-    name: lang === 'en' ? 'The house — Hedonia Fine Grocery' : 'La maison — Hédonia Épicerie Fine',
+    name:
+      lang === 'en'
+        ? 'The house — Hedonia Fine Grocery'
+        : lang === 'es'
+          ? 'La casa — Hedonia Ultramarinos Finos'
+          : 'La maison — Hédonia Épicerie Fine',
     description:
       lang === 'en'
         ? `Hedonia Fine Grocery at ${ENTITY.street}, ${ENTITY.locality}. The Deli by Hedonia at ${DELI.street}. Founded in ${ENTITY.foundingDate} by ${ENTITY.founder}.`
-        : `Hédonia Épicerie Fine, ${ENTITY.street}, ${ENTITY.locality}. The Deli by Hedonia, ${DELI.street}. Fondée en ${ENTITY.foundingDate} par ${ENTITY.founder}.`,
-    inLanguage: lang === 'en' ? 'en' : 'fr-MA',
+        : lang === 'es'
+          ? `Hedonia Ultramarinos Finos, ${ENTITY.street}, ${ENTITY.locality}. The Deli by Hedonia, ${DELI.street}. Fundada en ${ENTITY.foundingDate} por ${ENTITY.founder}.`
+          : `Hédonia Épicerie Fine, ${ENTITY.street}, ${ENTITY.locality}. The Deli by Hedonia, ${DELI.street}. Fondée en ${ENTITY.foundingDate} par ${ENTITY.founder}.`,
+    inLanguage: lang === 'en' ? 'en' : lang === 'es' ? 'es' : 'fr-MA',
     isPartOf: { '@id': SITE_ID },
     about: { '@id': ORG_ID },
     mainEntity: { '@id': ORG_ID },

@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CheckoutForm from '../../components/shop/CheckoutForm';
+---
+
+<BaseLayout
+  title="Cesta — Hedonia Ultramarinos Finos"
+  description="Cesta Hédonia: mensajero, recogida boutique o paquete — total con IVA."
+  canonical="https://hedonia.ma/es/commande"
+  lang="es"
+  path="/commande"
+  index={false}
+>
+  <CheckoutForm client:load lang="es" />
+</BaseLayout>

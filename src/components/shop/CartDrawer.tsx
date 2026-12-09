@@ -1,5 +1,5 @@
 import { cartCount, cartTotalMad, useCartStore } from '../../store/cartStore';
-import { formatPrice } from '../../lib/catalog';
+import { useCheckoutMoney } from '../../store/currencyStore';
 import { ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
 
@@ -41,7 +41,7 @@ export default function CartDrawer({ lang = 'fr' }: { lang?: Lang }) {
 
   const total = cartTotalMad(lines);
   const count = cartCount(lines);
-  const money = (n: number) => formatPrice(n, lang);
+  const money = useCheckoutMoney(lang);
   const bagHref = localePath(lang, '/commande');
 
   return (
@@ -103,7 +103,7 @@ export default function CartDrawer({ lang = 'fr' }: { lang?: Lang }) {
                     {line.collection}
                     {line.ref ? ` · ${line.ref}` : ''}
                   </p>
-                  <p className="cart-line__price">{money(line.unitPriceMad * line.quantity)}</p>
+                  <p className="cart-line__price">{money.mad(line.unitPriceMad * line.quantity)}</p>
                   <div className="cart-line__row">
                     <span className="cart-line__qty-label">{t.qty}</span>
                     <label className="cart-line__qty">
@@ -140,12 +140,18 @@ export default function CartDrawer({ lang = 'fr' }: { lang?: Lang }) {
             </div>
           ) : null}
 
-          {lastSyncError ? <p className="cart-drawer__err">{lastSyncError}</p> : null}
+          {lastSyncError ? <p className="cart-drawer__err">{t.syncFail}</p> : null}
 
           <div className="cart-drawer__total">
             <span>{t.totalTtc}</span>
-            <strong>{money(total)}</strong>
+            <strong>{money.mad(total)}</strong>
           </div>
+          {money.foreign && lines.length > 0 ? (
+            <p className="cart-drawer__fx">
+              <span>{t.fxEquiv.replace('{amount}', money.target(total))}</span>
+              <span>{t.fxRate.replace('{rate}', money.rateLabel)}</span>
+            </p>
+          ) : null}
 
           {lines.length > 0 ? (
             <a className="cart-drawer__cta" href={bagHref} onClick={() => setOpen(false)}>

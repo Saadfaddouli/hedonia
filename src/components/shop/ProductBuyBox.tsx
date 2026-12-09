@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HedoniaProduct, PricePackage } from '../../lib/catalog';
-import { formatPrice, packageLabel } from '../../lib/catalog';
+import { packageLabel } from '../../lib/catalog';
 import { ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
 import { useCartStore } from '../../store/cartStore';
+import { useMoney } from '../../store/currencyStore';
 import { useAddFeedback } from '../../hooks/useAddFeedback';
 
 type Props = {
@@ -21,68 +22,63 @@ function IconCheck() {
 
 export default function ProductBuyBox({ product, lang = 'fr' }: Props) {
   const packages = product.packages || [];
-  const [pkgIndex, setPkgIndex] = useState(0);
+  const multi = packages.length > 1;
   const [qty, setQty] = useState(1);
-  const [packOpen, setPackOpen] = useState(false);
+  const [pickOpen, setPickOpen] = useState(false);
+  const pickRef = useRef<HTMLDivElement>(null);
   const addProduct = useCartStore((s) => s.addProduct);
-  const { phase, run } = useAddFeedback();
+  const { phase, flashKey, run } = useAddFeedback();
   const t = ui(lang);
   const maisonHref = localePath(lang, '/maison');
 
-  const selected: PricePackage | undefined = packages[pkgIndex] || packages[0];
-  const money = (n: number) => formatPrice(n, lang);
-  const addLabel = useMemo(() => {
-    if (!selected) return t.addCart;
-    return `${t.addCart} — ${packageLabel(selected)}, ${money(selected.price_mad)}`;
-  }, [selected, t.addCart, lang]);
+  const solo: PricePackage | undefined = packages[0];
+  const money = useMoney(lang);
 
-  if (!selected) return null;
+  const addLabel = useMemo(() => {
+    if (!solo) return t.addCart;
+    if (multi) return `${t.addCart} — ${t.chooseFormat}`;
+    return `${t.addCart} — ${packageLabel(solo, lang)}, ${money(solo.price_mad)}`;
+  }, [solo, t.addCart, t.chooseFormat, multi, lang]);
+
+  useEffect(() => {
+    if (!pickOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!pickRef.current?.contains(e.target as Node)) setPickOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [pickOpen]);
+
+  if (!solo) return null;
 
   const ctaLabel =
     phase === 'adding' ? t.addingCart : phase === 'added' ? t.addedCart : t.addCart;
 
+  const addPkg = (pkg: PricePackage, key: string) => {
+    setPickOpen(false);
+    run(key, () => addProduct(product, pkg, qty, { openCart: false }));
+  };
+
   return (
     <div className="pdp__buy">
-      {packages.length > 1 ? (
-        <div className={`pdp__pack-select${packOpen ? ' is-open' : ''}`}>
-          <p className="pdp__pack-label">{lang === 'en' ? 'Format' : 'Format'}</p>
-          <button
-            type="button"
-            className="pdp__pack-trigger"
-            aria-haspopup="listbox"
-            aria-expanded={packOpen}
-            onClick={() => setPackOpen((o) => !o)}
-          >
-            <span>
-              {packageLabel(selected)}
-              <em> · {money(selected.price_mad)}</em>
-            </span>
-            <span className="pdp__pack-caret" aria-hidden="true" />
-          </button>
-          {packOpen ? (
-            <ul className="pdp__pack-menu" role="listbox" aria-label={lang === 'en' ? 'Format' : 'Format'}>
-              {packages.map((pkg, i) => (
-                <li key={`${pkg.price_level}-${pkg.price_mad}-${i}`}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={i === pkgIndex}
-                    className={`pdp__pack-option${i === pkgIndex ? ' is-on' : ''}`}
-                    onClick={() => {
-                      setPkgIndex(i);
-                      setPackOpen(false);
-                    }}
-                  >
-                    <span>{packageLabel(pkg)}</span>
-                    <strong>{money(pkg.price_mad)}</strong>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+      {multi ? (
+        <div className="pdp__packs" role="list" aria-label={lang === 'en' ? 'Format' : 'Format'}>
+          {packages.map((pkg, i) => (
+            <div key={`${pkg.price_level}-${pkg.price_mad}-${i}`} className="pdp__pack-row" role="listitem">
+              <span>{packageLabel(pkg, lang)}</span>
+              <strong>{money(pkg.price_mad)}</strong>
+            </div>
+          ))}
         </div>
       ) : (
-        <p className="pdp__price">{money(selected.price_mad)}</p>
+        <p className="pdp__price">{money(solo.price_mad)}</p>
       )}
 
       <div className="pdp__fulfill" aria-label={t.fulfillTitle}>
@@ -127,24 +123,66 @@ export default function ProductBuyBox({ product, lang = 'fr' }: Props) {
             +
           </button>
         </div>
-        <button
-          type="button"
-          className={`pdp__add${phase !== 'idle' ? ` is-${phase}` : ''}`}
-          aria-label={addLabel}
-          disabled={phase === 'adding'}
-          onClick={() =>
-            run('pdp', () => addProduct(product, selected, qty, { openCart: false }))
-          }
-        >
-          {phase === 'added' ? (
-            <span className="pdp__add-done">
-              <IconCheck />
-              {ctaLabel}
-            </span>
-          ) : (
-            ctaLabel
-          )}
-        </button>
+
+        {multi ? (
+          <div className={`pdp__add-wrap${pickOpen ? ' is-open' : ''}`} ref={pickRef}>
+            <button
+              type="button"
+              className={`pdp__add${phase !== 'idle' && flashKey?.startsWith('pdp-') ? ` is-${phase}` : ''}`}
+              aria-label={addLabel}
+              aria-haspopup="listbox"
+              aria-expanded={pickOpen}
+              disabled={phase === 'adding'}
+              onClick={() => {
+                if (phase === 'adding') return;
+                setPickOpen((o) => !o);
+              }}
+            >
+              {phase === 'added' && flashKey?.startsWith('pdp-') ? (
+                <span className="pdp__add-done">
+                  <IconCheck />
+                  {ctaLabel}
+                </span>
+              ) : (
+                ctaLabel
+              )}
+            </button>
+            {pickOpen ? (
+              <ul className="pdp__add-menu" role="listbox" aria-label={t.chooseFormat}>
+                {packages.map((pkg, i) => (
+                  <li key={`${pkg.price_level}-${pkg.price_mad}-${i}`}>
+                    <button
+                      type="button"
+                      role="option"
+                      className="pdp__add-option"
+                      onClick={() => addPkg(pkg, `pdp-${i}`)}
+                    >
+                      <span>{packageLabel(pkg, lang)}</span>
+                      <strong>{money(pkg.price_mad)}</strong>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={`pdp__add${phase !== 'idle' ? ` is-${phase}` : ''}`}
+            aria-label={addLabel}
+            disabled={phase === 'adding'}
+            onClick={() => run('pdp', () => addProduct(product, solo, qty, { openCart: false }))}
+          >
+            {phase === 'added' ? (
+              <span className="pdp__add-done">
+                <IconCheck />
+                {ctaLabel}
+              </span>
+            ) : (
+              ctaLabel
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

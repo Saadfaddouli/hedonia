@@ -32,7 +32,7 @@ export default function ProductScrollMotion({
       if (!scroller || !content) return;
 
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const desktop = window.matchMedia('(min-width: 1024px)').matches;
+      const mobile = window.matchMedia('(max-width: 900px)').matches;
       const anchor = catalogueAnchor();
       /* Molette sur le cover/stage (colonne gauche) aussi — sinon UX « il faut repasser à droite ». */
       const eventsTarget =
@@ -95,41 +95,95 @@ export default function ProductScrollMotion({
 
       const triptych = document.querySelector<HTMLElement>('.front-triptych');
       const runway = triptych?.querySelector<HTMLElement>('.front-triptych__runway');
+      /* Brand : CSS seul via .boutique.is-opening — pas de flag body / MO / opacity GSAP. */
+      const heroBrand = triptych?.querySelector<HTMLElement>('.front-triptych__brand');
+      const headerBrand = document.querySelector<HTMLElement>('.site-header__brand');
+      gsap.set([heroBrand, headerBrand].filter(Boolean), { clearProps: 'opacity,pointerEvents' });
+      document.body.classList.remove('is-brand-docked');
 
-      if (!reduce && !anchor) {
-        const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        intro.from('.front-triptych__cell', { y: 18, opacity: 0, duration: 1, stagger: 0.08 }, 0);
-        intro.from('.front-triptych__brand', { y: 10, opacity: 0, duration: 0.85 }, 0.28);
-      }
-
-      if (triptych && runway && desktop && !reduce) {
+      /* Triptyque scrub — paths natifs séparés (mobile ≠ desktop). */
+      if (triptych && runway && !reduce) {
         const center = triptych.querySelector<HTMLElement>('.front-triptych__cell--center');
+        const track = triptych.querySelector<HTMLElement>('.front-triptych__track');
+        const discover = triptych.querySelector<HTMLElement>('.front-triptych__discover');
         const sides = gsap.utils
           .toArray<HTMLElement>('.front-triptych__cell')
           .filter((c) => !c.classList.contains('front-triptych__cell--center'));
 
-        const expand = gsap.timeline({
-          scrollTrigger: {
-            trigger: runway,
-            scroller,
-            start: 'top top',
-            end: () => `+=${Math.round(window.innerHeight * 0.55)}`,
-            scrub: 0.55,
-            onUpdate: (self) => {
-              triptych.classList.toggle('is-open', self.progress > 0.12);
-              triptych.classList.toggle('is-handoff', self.progress > 0.7);
-            },
-          },
-        });
-
-        if (center) {
-          expand.fromTo(center, { flexGrow: 1, flexBasis: '28%' }, { flexGrow: 2.35, flexBasis: '46%', ease: 'none', duration: 0.7 }, 0);
-          expand.to(center, { flexGrow: 3.2, flexBasis: '78%', ease: 'none', duration: 0.3 }, 0.7);
+        if (!anchor) {
+          const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
+          if (mobile) {
+            intro.from('.front-triptych__cell', { y: 12, opacity: 0, duration: 0.85, stagger: 0.08 }, 0);
+          } else {
+            intro.from('.front-triptych__cell', { y: 18, opacity: 0, duration: 1, stagger: 0.08 }, 0);
+          }
+          if (heroBrand) intro.from(heroBrand, { y: 10, duration: 0.85 }, 0.28);
         }
-        sides.forEach((side) => {
-          expand.fromTo(side, { flexGrow: 1, flexBasis: '28%', opacity: 1 }, { flexGrow: 0.72, flexBasis: '22%', opacity: 0.72, ease: 'none', duration: 0.7 }, 0);
-          expand.to(side, { flexGrow: 0.08, flexBasis: '0%', opacity: 0, ease: 'none', duration: 0.3 }, 0.7);
-        });
+
+        if (mobile) {
+          /* ——— MOBILE ONLY ——— */
+          const expand = gsap.timeline({
+            scrollTrigger: {
+              trigger: runway,
+              scroller,
+              start: 'top top',
+              end: () => `+=${Math.round(window.innerHeight * 1.25)}`,
+              scrub: 0.9,
+              onUpdate: (self) => {
+                triptych.classList.toggle('is-open', self.progress > 0.1);
+                triptych.classList.toggle('is-handoff', self.progress > 0.72);
+              },
+            },
+          });
+          if (center) {
+            expand.fromTo(center, { flexGrow: 1, flexBasis: '42%' }, { flexGrow: 2.35, flexBasis: '58%', ease: 'none', duration: 0.55 }, 0);
+            expand.to(center, { flexGrow: 3.2, flexBasis: '100%', ease: 'none', duration: 0.45 }, 0.55);
+          }
+          sides.forEach((side) => {
+            expand.fromTo(side, { flexGrow: 1, flexBasis: '18%', opacity: 1 }, { flexGrow: 0.45, flexBasis: '10%', opacity: 0.55, ease: 'none', duration: 0.55 }, 0);
+            expand.to(side, { flexGrow: 0.08, flexBasis: '0%', opacity: 0, ease: 'none', duration: 0.45 }, 0.55);
+          });
+          if (track) {
+            const startH = Math.min(window.innerHeight * 0.68, 32.5 * 16);
+            expand.fromTo(
+              track,
+              { height: startH, top: '52%', yPercent: -50, left: '0.85rem', right: '0.85rem' },
+              { height: () => Math.round(window.innerHeight * 0.86), top: '50%', yPercent: -50, left: '0.35rem', right: '0.35rem', ease: 'none', duration: 0.55 },
+              0,
+            );
+            expand.to(
+              track,
+              { height: () => window.innerHeight, top: 0, yPercent: 0, left: 0, right: 0, ease: 'none', duration: 0.45 },
+              0.55,
+            );
+            expand.to('.front-triptych__copy', { opacity: 0, duration: 0.35, ease: 'none' }, 0.4);
+            const fadeBrand = [heroBrand, discover].filter(Boolean);
+            if (fadeBrand.length) expand.to(fadeBrand, { opacity: 0, duration: 0.4, ease: 'none' }, 0.35);
+          }
+        } else {
+          /* ——— DESKTOP ONLY ——— */
+          const expand = gsap.timeline({
+            scrollTrigger: {
+              trigger: runway,
+              scroller,
+              start: 'top top',
+              end: () => `+=${Math.round(window.innerHeight * 0.55)}`,
+              scrub: 0.55,
+              onUpdate: (self) => {
+                triptych.classList.toggle('is-open', self.progress > 0.1);
+                triptych.classList.toggle('is-handoff', self.progress > 0.62);
+              },
+            },
+          });
+          if (center) {
+            expand.fromTo(center, { flexGrow: 1, flexBasis: '28%' }, { flexGrow: 2.35, flexBasis: '46%', ease: 'none', duration: 0.7 }, 0);
+            expand.to(center, { flexGrow: 3.2, flexBasis: '78%', ease: 'none', duration: 0.3 }, 0.7);
+          }
+          sides.forEach((side) => {
+            expand.fromTo(side, { flexGrow: 1, flexBasis: '28%', opacity: 1 }, { flexGrow: 0.45, flexBasis: '22%', opacity: 0.55, ease: 'none', duration: 0.7 }, 0);
+            expand.to(side, { flexGrow: 0.08, flexBasis: '0%', opacity: 0, ease: 'none', duration: 0.3 }, 0.7);
+          });
+        }
       }
 
       ScrollTrigger.refresh();
@@ -137,6 +191,7 @@ export default function ProductScrollMotion({
 
       return () => {
         window.removeEventListener('boutique:scroll-resync', resync);
+        document.body.classList.remove('is-brand-docked');
         const w = window as Window & { __hedoniaLenis?: Lenis };
         if (w.__hedoniaLenis === lenis) delete w.__hedoniaLenis;
         gsap.ticker.remove(ticker);

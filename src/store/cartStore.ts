@@ -45,6 +45,8 @@ function newId(): string {
 }
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
+/** File d’attente : un seul DELETE+INSERT à la fois (évite 23505 en parallèle). */
+let syncChain: Promise<void> = Promise.resolve();
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -87,7 +89,6 @@ export const useCartStore = create<CartState>()(
       addProduct: (product, pkg, quantity = 1, options) => {
         get().ensureSession();
         const q = Math.max(1, Math.min(99, quantity));
-        const key = `${product.id}::${pkg.price_level}::${pkg.price_mad}`;
         const lines = [...get().lines];
         const idx = lines.findIndex(
           (l) =>
@@ -123,14 +124,20 @@ export const useCartStore = create<CartState>()(
       scheduleSync: () => {
         if (syncTimer) clearTimeout(syncTimer);
         syncTimer = setTimeout(() => {
-          const { sessionId, lines } = get();
-          if (!sessionId) return;
-          set({ syncBusy: true, lastSyncError: null });
-          void syncCartToSupabase(sessionId, lines)
-            .then(() => set({ syncBusy: false, lastSyncError: null }))
-            .catch((e: Error) =>
-              set({ syncBusy: false, lastSyncError: e.message || 'Sync panier échouée' }),
-            );
+          syncChain = syncChain
+            .catch(() => undefined)
+            .then(async () => {
+              const { sessionId, lines } = get();
+              if (!sessionId) return;
+              set({ syncBusy: true, lastSyncError: null });
+              try {
+                await syncCartToSupabase(sessionId, lines);
+                set({ syncBusy: false, lastSyncError: null });
+              } catch (e) {
+                const msg = e instanceof Error ? e.message : 'Sync panier échouée';
+                set({ syncBusy: false, lastSyncError: msg });
+              }
+            });
         }, 400);
       },
     }),

@@ -1,6 +1,29 @@
 /** Deux adresses, même rue : l’épicerie au 29, The Deli au 25. */
 export const SITE = 'https://hedonia.ma';
 
+/** Favicon / PWA / partage social (WhatsApp, Facebook, X). */
+export const BRAND_ASSETS = {
+  faviconIco: '/logo-hedonia.ico',
+  faviconLegacy: '/favicon.ico',
+  faviconSvg: '/favicon.svg',
+  favicon16: '/images/favicon-16x16.png',
+  favicon32: '/images/favicon-32x32.png',
+  appleTouch: '/images/apple-touch-icon.png',
+  icon192: '/images/icon-192.png',
+  icon512: '/images/icon-512.png',
+  logoPng: '/images/hedonia-Logo.png',
+  logoSvg: '/images/hedonia-Logo.svg',
+  /** Open Graph / WhatsApp / Facebook / X — 1200×630 */
+  ogDefault: '/images/og-hedonia.jpg',
+  ogWidth: 1200,
+  ogHeight: 630,
+  ogType: 'image/jpeg',
+  /** Carré 1200 — crop WhatsApp / stories */
+  ogSquare: '/images/og-hedonia-square.jpg',
+  themeColor: '#b31f24',
+  backgroundColor: '#ffffff',
+} as const;
+
 export const DELI = {
   name: 'The Deli by Hedonia',
   street: '25, rue de l’Imam El Aloussi',
