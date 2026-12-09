@@ -7,10 +7,16 @@ const ch = (weight_g, weight_label, price_mad, price_level) => ({
   price_mad,
   price_level,
 });
-const garni = (price_mad, price_level, fill_label = 'Garni épicerie fine et confiserie') => ({
+const garni = (
+  price_mad,
+  price_level,
+  fill_label = 'Garni épicerie fine et confiserie',
+  weight_g = null,
+  weight_label = null,
+) => ({
   kind: 'epicerie_fine_fill',
-  weight_g: null,
-  weight_label: null,
+  weight_g,
+  weight_label,
   price_mad,
   price_level,
   fill_label,
@@ -526,7 +532,11 @@ export const PAGES_REST = [
         format: null,
         dimensions: '31x31x4.5',
         images: ['99.png', '100.png'],
-        packages: [ch(880, '880g', 1338, 1), ch(1300, '1kg 300', 1800, 2), garni(838, 3, 'FAKIA')],
+        packages: [
+          ch(880, '880g', 1338, 1),
+          ch(1300, '1kg 300', 1800, 2),
+          garni(838, 3, 'FAKIA', 1300, '1kg 300'),
+        ],
       },
       {
         id: 'PLUME',
@@ -535,7 +545,11 @@ export const PAGES_REST = [
         format: null,
         dimensions: '35x35x4.5',
         images: ['102.png', '103.png'],
-        packages: [ch(1150, '1kg 150', 1705, 1), ch(1800, '1kg 800', 2420, 2), garni(1070, 3, 'FAKIA')],
+        packages: [
+          ch(1150, '1kg 150', 1705, 1),
+          ch(1800, '1kg 800', 2420, 2),
+          garni(1070, 3, 'FAKIA', 1750, '1kg 750'),
+        ],
       },
       {
         id: '18024B',

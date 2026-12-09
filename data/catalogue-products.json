@@ -355,8 +355,8 @@
         },
         {
           "kind": "epicerie_fine_fill",
-          "weight_g": null,
-          "weight_label": null,
+          "weight_g": 1300,
+          "weight_label": "1kg 300",
           "price_mad": 838,
           "price_level": 3,
           "fill_label": "FAKIA"
@@ -436,8 +436,8 @@
         },
         {
           "kind": "epicerie_fine_fill",
-          "weight_g": null,
-          "weight_label": null,
+          "weight_g": 1750,
+          "weight_label": "1kg 750",
           "price_mad": 1070,
           "price_level": 3,
           "fill_label": "FAKIA"

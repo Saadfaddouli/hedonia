@@ -254,6 +254,7 @@ export function productRowSpans(products: HedoniaProduct[]): Array<'full' | 'hal
 }
 
 export function packageLabel(pkg: PricePackage, lang: 'fr' | 'en' | 'es' = 'fr'): string {
+  if (pkg.fill_label && pkg.weight_label) return `${pkg.fill_label} · ${pkg.weight_label}`;
   if (pkg.fill_label) return pkg.fill_label;
   if (pkg.weight_label) return pkg.weight_label;
   if (pkg.kind === 'epicerie_fine_fill') {

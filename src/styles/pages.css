@@ -2930,7 +2930,7 @@ body:has(.order--checkout) .cart-scrim {
   padding: 0;
   border: 0;
   background: #f7f5f2;
-  cursor: zoom-in;
+  cursor: crosshair;
   overflow: hidden;
   isolation: isolate;
 }
@@ -3499,8 +3499,22 @@ body:has(.order--checkout) .cart-scrim {
     grid-template-columns: 2.2rem 2.4rem 2.2rem;
   }
 
+  .pdp__add {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    padding: 0 0.85rem;
+  }
+
   .pdp__add-menu {
     z-index: 46;
+  }
+
+  .pdp__zoom-chip {
+    right: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
   }
 
   .pdp__formats ul,
@@ -3520,6 +3534,11 @@ body:has(.order--checkout) .cart-scrim {
     height: 1.4rem;
   }
 
+  .pdp-zoom {
+    /* Au-dessus du CTA sticky */
+    z-index: 90;
+  }
+
   .pdp-zoom__frame {
     width: 100vw;
     max-height: 100dvh;
@@ -3527,6 +3546,42 @@ body:has(.order--checkout) .cart-scrim {
 
   .pdp-zoom__frame img {
     max-height: 100dvh;
+  }
+}
+
+/* Tablette / Duo ouvert : 2 cols + sticky CTA (pas de désert 1-col). */
+@media (min-width: 720px) and (max-width: 900px) {
+  .pdp {
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
+  }
+
+  .pdp__grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .pdp__title {
+    font-size: clamp(1.45rem, 2.8vw, 1.85rem);
+  }
+
+  .pdp__cta-row {
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .pdp__qty {
+    min-width: 6.4rem;
+    grid-template-columns: 2rem 2rem 2rem;
+  }
+
+  .pdp__add {
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    padding: 0 0.55rem;
   }
 }
 

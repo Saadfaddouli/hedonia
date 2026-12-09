@@ -29,7 +29,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   const [tracking, setTracking] = useState(false);
   const [fullReady, setFullReady] = useState(false);
   const [desktopLens, setDesktopLens] = useState(false);
-  const stageRef = useRef<HTMLButtonElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const imgWrapRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef(0);
   const posRef = useRef({ x: 50, y: 50 });
@@ -105,7 +105,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
     el.style.setProperty('--zy', `${posRef.current.y}%`);
   };
 
-  const onMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!desktopLens) return;
     const stage = stageRef.current;
     if (!stage) return;
@@ -122,7 +122,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
     if (!rafRef.current) rafRef.current = requestAnimationFrame(applyPos);
   };
 
-  const onEnter = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const onEnter = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!desktopLens) return;
     setLensOn(true);
     onMove(e);
@@ -143,15 +143,14 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
       <div className="pdp__gallery">
         <div className="pdp__stage-wrap">
           {desktopLens ? (
-            <button
+            <div
               ref={stageRef}
-              type="button"
               className={`pdp__stage${lensOn ? ' is-lens' : ''}${tracking ? ' is-tracking' : ''}${useFull ? ' is-full-res' : ''}`}
-              aria-label={openLabel}
+              role="img"
+              aria-label={alt}
               onMouseEnter={onEnter}
               onMouseMove={onMove}
               onMouseLeave={onLeave}
-              onClick={openZoom}
             >
               <div ref={imgWrapRef} className="pdp__stage-zoom">
                 {useFull ? (
@@ -183,7 +182,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
                   </picture>
                 )}
               </div>
-            </button>
+            </div>
           ) : (
             <div className="pdp__stage is-static" role="img" aria-label={alt}>
               <div ref={imgWrapRef} className="pdp__stage-zoom">
