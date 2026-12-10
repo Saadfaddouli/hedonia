@@ -75,6 +75,7 @@ export type OpeningEssay = {
   id: string;
   brand?: string;
   brandFace?: 'block' | 'script' | 'plain';
+  logo?: { src: string; width: number; height: number };
   kicker?: string;
   title: string;
   titleFace?: 'rye' | 'sans' | 'script';
@@ -110,6 +111,7 @@ const OPENING_FR: OpeningEssay[] = [
     kicker: 'Danish Confectionery',
     brand: 'LAKRIDS BY BÜLOW',
     brandFace: 'plain',
+    logo: { src: '/images/brands/lakrids-by-bulow.webp', width: 851, height: 128 },
     title: 'Leader Mondial de la Réglisse et Réglisse Chocolatée',
     titleFace: 'sans',
     paragraphs: [
@@ -280,7 +282,7 @@ const UI = {
     fxRate: 'Taux {rate}',
     payHow: 'Paiement',
     payOnsite: 'Récupérer à la boutique',
-    payOnsiteHint: 'Boutique',
+    payOnsiteHint: 'Sur place',
     payCheque: 'Chèque',
     payChequeHint: 'À l’ordre d’Hédonia',
     payTransfer: 'Virement',
@@ -456,7 +458,7 @@ const UI = {
     fxRate: 'Rate {rate}',
     payHow: 'Payment',
     payOnsite: 'Collect in boutique',
-    payOnsiteHint: 'Boutique',
+    payOnsiteHint: 'On site',
     payCheque: 'Cheque',
     payChequeHint: 'Payable to Hédonia',
     payTransfer: 'Transfer',
@@ -631,7 +633,7 @@ const UI = {
     fxRate: 'Tipo {rate}',
     payHow: 'Pago',
     payOnsite: 'Recoger en la boutique',
-    payOnsiteHint: 'Boutique',
+    payOnsiteHint: 'En tienda',
     payCheque: 'Cheque',
     payChequeHint: 'A la orden de Hédonia',
     payTransfer: 'Transferencia',
@@ -835,7 +837,7 @@ export function topbarCopy(lang: Lang) {
     return {
       brands: 'Our brands',
       businessGifts: 'Corporate gifts',
-      help: 'Need help?',
+      help: 'Menu',
       helpHouse: 'The house',
       helpPhone: 'Call us',
       currency: 'Currency',
@@ -859,7 +861,7 @@ export function topbarCopy(lang: Lang) {
     return {
       brands: 'Nuestras marcas',
       businessGifts: 'Regalos de empresa',
-      help: '¿Necesita ayuda?',
+      help: 'Menú',
       helpHouse: 'La casa',
       helpPhone: 'Llámenos',
       currency: 'Divisa',
@@ -882,7 +884,7 @@ export function topbarCopy(lang: Lang) {
   return {
     brands: 'Nos marques',
     businessGifts: "Cadeaux d'affaires",
-    help: "Besoin d'aide ?",
+    help: 'Menu',
     helpHouse: 'La maison',
     helpPhone: 'Nous appeler',
     currency: 'Devise',

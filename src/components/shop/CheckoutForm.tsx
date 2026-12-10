@@ -79,6 +79,21 @@ function IconPin() {
   );
 }
 
+function IconNext() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M5 12h14m-5-5 5 5-5 5"
+      />
+    </svg>
+  );
+}
+
 function IconBoutique() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
@@ -120,6 +135,14 @@ const PAY_ICONS = {
   transfer: IconWire,
 } as const;
 
+function payOptions(t: ReturnType<typeof ui>) {
+  return [
+    ['onsite', t.payOnsite, t.payOnsiteHint],
+    ['cheque', t.payCheque, t.payCheque],
+    ['transfer', t.payTransfer, t.payTransfer],
+  ] as const;
+}
+
 function QuoteSheet({
   lang,
   lines,
@@ -142,7 +165,6 @@ function QuoteSheet({
   locked = false,
   onQty,
   onRemove,
-  onPayment,
   onSavePdf,
 }: {
   lang: Lang;
@@ -166,7 +188,6 @@ function QuoteSheet({
   locked?: boolean;
   onQty: (lineId: string, qty: number) => void;
   onRemove: (lineId: string) => void;
-  onPayment: (m: PaymentMethod) => void;
   onSavePdf: () => void;
 }) {
   const now = useMemo(() => new Date(), []);
@@ -303,36 +324,31 @@ function QuoteSheet({
         ) : null}
       </div>
 
-      <div className="quote-a4__pay" role="radiogroup" aria-label={t.payHow}>
-        {(
-          [
-            ['onsite', t.payOnsite, t.payOnsiteHint],
-            ['cheque', t.payCheque, t.payCheque],
-            ['transfer', t.payTransfer, t.payTransfer],
-          ] as const
-        ).map(([value, full, short]) => {
-          const Icon = PAY_ICONS[value];
-          return (
-            <label
-              key={value}
-              className={`quote-a4__pay-opt${paymentMethod === value ? ' is-on' : ''}`}
-              title={full}
-              aria-label={full}
-            >
-              <input
-                type="radio"
-                name="payment-quote"
-                value={value}
-                checked={paymentMethod === value}
-                disabled={locked}
-                onChange={() => onPayment(value)}
-              />
-              <Icon />
-              <span>{short}</span>
-            </label>
-          );
-        })}
-      </div>
+      {locked ? (
+        <div className="quote-a4__pay" role="radiogroup" aria-label={t.payHow}>
+          {payOptions(t).map(([value, full, short]) => {
+            const Icon = PAY_ICONS[value];
+            return (
+              <label
+                key={value}
+                className={`quote-a4__pay-opt${paymentMethod === value ? ' is-on' : ''}`}
+                title={full}
+                aria-label={full}
+              >
+                <input
+                  type="radio"
+                  name="payment-quote"
+                  value={value}
+                  checked={paymentMethod === value}
+                  disabled
+                />
+                <Icon />
+                <span>{short}</span>
+              </label>
+            );
+          })}
+        </div>
+      ) : null}
 
       {paymentMethod === 'transfer' ? (
         <div className="quote-a4__wire">
@@ -345,8 +361,6 @@ function QuoteSheet({
           </p>
         </div>
       ) : null}
-
-      <p className="quote-a4__note">{t.shipOffer}</p>
 
       <button
         type="button"
@@ -652,7 +666,6 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               locked
               onQty={() => undefined}
               onRemove={() => undefined}
-              onPayment={() => undefined}
               onSavePdf={savePdf}
             />
           </div>
@@ -774,7 +787,6 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               pdfBusy={pdfBusy}
               onQty={setLineQuantity}
               onRemove={removeLine}
-              onPayment={setPaymentMethod}
               onSavePdf={savePdf}
             />
           </div>
@@ -801,27 +813,6 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                         setCardMessage('');
                       }
                     }}
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-
-            <div className="order__pillrow" role="radiogroup" aria-label={t.receive}>
-              {(
-                [
-                  ['courier', t.modeCourier],
-                  ['pickup', t.modePickup],
-                  ['parcel', t.modeParcel],
-                ] as const
-              ).map(([value, label]) => (
-                <label key={value} className={`order__pill${fulfillment === value ? ' is-on' : ''}`}>
-                  <input
-                    type="radio"
-                    name="fulfillment"
-                    value={value}
-                    checked={fulfillment === value}
-                    onChange={() => setFulfillment(value)}
                   />
                   {label}
                 </label>
@@ -957,6 +948,52 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               )}
             </div>
 
+            <p className="order__pilltitle">{t.receive}</p>
+            <div className="order__pillrow" role="radiogroup" aria-label={t.receive}>
+              {(
+                [
+                  ['courier', t.modeCourier],
+                  ['pickup', t.modePickup],
+                  ['parcel', t.modeParcel],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value} className={`order__pill${fulfillment === value ? ' is-on' : ''}`}>
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    value={value}
+                    checked={fulfillment === value}
+                    onChange={() => setFulfillment(value)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+
+            <p className="order__pilltitle">{t.payHow}</p>
+            <div className="order__pillrow" role="radiogroup" aria-label={t.payHow}>
+              {payOptions(t).map(([value, full, short]) => {
+                const Icon = PAY_ICONS[value];
+                return (
+                  <label
+                    key={value}
+                    className={`order__pill order__pill--pay${paymentMethod === value ? ' is-on' : ''}`}
+                    title={full}
+                  >
+                    <input
+                      type="radio"
+                      name="payment"
+                      value={value}
+                      checked={paymentMethod === value}
+                      onChange={() => setPaymentMethod(value)}
+                    />
+                    <Icon />
+                    {short}
+                  </label>
+                );
+              })}
+            </div>
+
             {error ? <p className="order__err">{error}</p> : null}
 
             <button className="order__go order__go--desktop" type="submit" disabled={busy}>
@@ -965,6 +1002,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
 
             <button className="order__go order__go--mobile-next" type="button" onClick={goReview}>
               {t.orderNext}
+              <IconNext />
             </button>
           </form>
         </div>
@@ -996,6 +1034,40 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
             </>
           ) : null}
         </div>
+
+        <footer className="order__desk-foot">
+          <ul className="socials" aria-label="Réseaux sociaux">
+            <li>
+              <a href={ENTITY.sameAs[1]} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M14 9h3V6h-3c-1.7 0-3 1.3-3 3v2H9v3h2v7h3v-7h2.2l.8-3H14V9z" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a
+                className="socials__ig"
+                href={ENTITY.sameAs[0]}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+              >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.6" />
+                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.6" />
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
+                </svg>
+              </a>
+            </li>
+            <li>
+              <a href={ENTITY.sameAs[2]} target="_blank" rel="noopener noreferrer" aria-label="Threads">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        </footer>
       </div>
     </div>
   );

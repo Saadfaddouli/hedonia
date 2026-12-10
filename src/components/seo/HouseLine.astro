@@ -9,17 +9,27 @@ interface Props {
 const { lang = 'fr' } = Astro.props;
 const hours =
   lang === 'en'
-    ? 'Monday–Saturday, 9:30 – 19:30. Closed Sunday.'
-    : 'Lundi–samedi, 9 h 30 – 19 h 30. Dimanche fermé.';
-const maps = lang === 'en' ? 'Google listing' : 'Fiche Google';
+    ? 'Mon–Sat 9:30 – 19:30 · Closed Sunday'
+    : 'Lun–sam 9 h 30 – 19 h 30 · Dimanche fermé';
 ---
 
-<p>
-  {ENTITY.name}, {ENTITY.street}. {DELI.name}, {DELI.street}, {ENTITY.locality} {ENTITY.postalCode}.
-  {hours}
-  <a href={`tel:${ENTITY.phone}`}>{ENTITY.phoneDisplay}</a>
-  ·
-  <a href={`tel:${DELI.phone}`}>{DELI.phoneDisplay}</a>
-  ·
-  <a href={ENTITY.maps}>{maps}</a>
-</p>
+<ul class="house-line">
+  <li>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+    <a href={ENTITY.maps}>
+      {ENTITY.name}, {ENTITY.street} · {DELI.name}, {DELI.street}, {ENTITY.locality} {ENTITY.postalCode}
+    </a>
+  </li>
+  <li>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+    <span>{hours}</span>
+  </li>
+  <li>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.3a11 11 0 0 0 6.2 6.2l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5Z" /></svg>
+    <span>
+      <a href={`tel:${ENTITY.phone}`}>{ENTITY.phoneDisplay}</a>
+      ·
+      <a href={`tel:${DELI.phone}`}>{DELI.phoneDisplay}</a>
+    </span>
+  </li>
+</ul>

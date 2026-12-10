@@ -11,6 +11,7 @@ import {
 } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
+import OpenBookBox, { type BookBoxDims } from './OpenBookBox';
 
 type GlbAsset = {
   id: string;
@@ -24,6 +25,16 @@ type GlbAsset = {
 };
 
 const ASSETS: GlbAsset[] = [
+  {
+    id: 'cc-open',
+    file: '',
+    label: 'CC ouvert (livre)',
+    kind: 'shell',
+    scalable: 'high',
+    brandFace: 'Dessus, flancs et intérieur couvercle (motif + logo)',
+    fits: ['CC1 21×21', 'CC2 24×24', 'CC3 28×28', 'CC4 30×30'],
+    note: 'Boîte livre procédurale : charnière dos, bac noir 3×3, pralines.',
+  },
   {
     id: 'rigid',
     file: 'hq/rigid-gift-box-mockup-hq.glb',
@@ -117,10 +128,10 @@ const ASSETS: GlbAsset[] = [
 ];
 
 const CATALOG_SHAPES = [
-  { id: 'CC1', label: 'CC1 Carré Cachemire', dims: '21×21', shell: 'rigid', scale: 21 / 22 },
-  { id: 'CC2', label: 'CC2', dims: '24×24', shell: 'rigid', scale: 24 / 22 },
-  { id: 'CC3', label: 'CC3', dims: '28×28', shell: 'rigid', scale: 28 / 22 },
-  { id: 'CC4', label: 'CC4', dims: '30×30', shell: 'rigid', scale: 30 / 22 },
+  { id: 'CC1', label: 'CC1 Carré Cachemire', dims: '21×21', shell: 'cc-open', scale: 21 / 22, cm: [21, 21, 4.5] },
+  { id: 'CC2', label: 'CC2', dims: '24×24', shell: 'cc-open', scale: 24 / 22, cm: [24, 24, 4.5] },
+  { id: 'CC3', label: 'CC3', dims: '28×28', shell: 'cc-open', scale: 28 / 22, cm: [28, 28, 4.5] },
+  { id: 'CC4', label: 'CC4', dims: '30×30', shell: 'cc-open', scale: 30 / 22, cm: [30, 30, 4.5] },
   { id: 'PAON', label: 'ART BOX PAON', dims: '31×31×4.5', shell: 'rigid', scale: 31 / 22 },
   { id: 'PLUME', label: 'ART BOX PLUME', dims: '35×35×4.5', shell: 'rigid', scale: 35 / 22 },
   { id: 'SIG', label: 'BOÎTES SIGNATURE', dims: 'poids 250g→1kg', shell: 'rigid', scale: 1 },
@@ -689,17 +700,20 @@ function LinenCloth() {
 const PACK_SUN: [number, number, number] = [-2.6, 1.9, 1.6];
 
 /** Packshot catalogue : softbox au-dessus + soleil rasant chaud, nappe lin neutre. */
-function PackshotScene({
-  url,
-  scale,
-  assetId,
-  kind,
-}: {
+type SceneProps = {
   url: string;
   scale: number;
   assetId: string;
   kind: GlbAsset['kind'];
-}) {
+  book?: BookBoxDims;
+};
+
+function Subject({ book, look, ...props }: SceneProps & { look: Look }) {
+  if (props.assetId === 'cc-open' && book) return <OpenBookBox dims={book} />;
+  return <BoxModel {...props} look={look} />;
+}
+
+function PackshotScene({ url, scale, assetId, kind, book }: SceneProps) {
   return (
     <>
       <hemisphereLight args={['#ffffff', '#efe4d4', 0.18]} />
@@ -749,7 +763,7 @@ function PackshotScene({
       <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={3.2} blur={2.2} far={0.6} resolution={1024} color="#4e3c28" />
 
       <group position={[0, 0.004, 0]}>
-        <BoxModel url={url} scale={scale} assetId={assetId} kind={kind} look="packshot" />
+        <Subject url={url} scale={scale} assetId={assetId} kind={kind} book={book} look="packshot" />
       </group>
 
       <EffectComposer enableNormalPass={false} multisampling={0}>
@@ -759,17 +773,7 @@ function PackshotScene({
   );
 }
 
-function SunScene({
-  url,
-  scale,
-  assetId,
-  kind,
-}: {
-  url: string;
-  scale: number;
-  assetId: string;
-  kind: GlbAsset['kind'];
-}) {
+function SunScene({ url, scale, assetId, kind, book }: SceneProps) {
   const showChoco = SHELL_IDS.has(assetId);
 
   return (
@@ -795,7 +799,7 @@ function SunScene({
       />
 
       <group position={[0, 0.006, 0]}>
-        <BoxModel url={url} scale={scale} assetId={assetId} kind={kind} look="soleil" />
+        <Subject url={url} scale={scale} assetId={assetId} kind={kind} book={book} look="soleil" />
         {showChoco ? <ChocolateScatter /> : null}
       </group>
 
@@ -808,27 +812,21 @@ function SunScene({
   );
 }
 
-function Viewer({
-  url,
-  scale,
-  assetId,
-  kind,
-  look,
-}: {
-  url: string;
-  scale: number;
-  assetId: string;
-  kind: GlbAsset['kind'];
-  look: Look;
-}) {
+function Viewer({ url, scale, assetId, kind, look, book }: SceneProps & { look: Look }) {
   const packshot = look === 'packshot';
+  const isBook = assetId === 'cc-open';
   return (
     <div className="box-studio__canvas-wrap">
       <Canvas
         className="box-studio__canvas"
         shadows="percentage"
         dpr={[1, 1.85]}
-        camera={{ position: packshot ? [0.55, 1.2, 1.25] : [1.45, 1.05, 1.95], fov: 28, near: 0.01, far: 80 }}
+        camera={{
+          position: isBook ? [-1.45, 1.85, 2.4] : packshot ? [0.55, 1.2, 1.25] : [1.45, 1.05, 1.95],
+          fov: 28,
+          near: 0.01,
+          far: 80,
+        }}
         gl={{
           antialias: true,
           alpha: false,
@@ -843,9 +841,9 @@ function Viewer({
       >
         <Suspense fallback={null}>
           {packshot ? (
-            <PackshotScene url={url} scale={scale} assetId={assetId} kind={kind} />
+            <PackshotScene url={url} scale={scale} assetId={assetId} kind={kind} book={book} />
           ) : (
-            <SunScene url={url} scale={scale} assetId={assetId} kind={kind} />
+            <SunScene url={url} scale={scale} assetId={assetId} kind={kind} book={book} />
           )}
         </Suspense>
         <OrbitControls
@@ -855,7 +853,7 @@ function Viewer({
           maxDistance={4.2}
           minPolarAngle={0.45}
           maxPolarAngle={Math.PI / 2.25}
-          target={packshot ? [0, 0.04, 0] : [0, 0.2, 0]}
+          target={isBook ? [0, 0.27, 0] : packshot ? [0, 0.04, 0] : [0, 0.2, 0]}
           enableDamping
           dampingFactor={0.05}
         />
@@ -867,8 +865,8 @@ function Viewer({
 }
 
 export default function BoxStudio3D() {
-  const [activeId, setActiveId] = useState('rigid');
-  const [shapeId, setShapeId] = useState('CC1');
+  const [activeId, setActiveId] = useState('cc-open');
+  const [shapeId, setShapeId] = useState('CC3');
   const [filter, setFilter] = useState<'all' | GlbAsset['kind']>('all');
   const [look, setLook] = useState<Look>('packshot');
 
@@ -887,7 +885,9 @@ export default function BoxStudio3D() {
       ? `Scale ≈ ${shape.scale.toFixed(2)}× (empreinte ${shape.dims} vs base ~22 cm)`
       : 'Scale libre — insert / prop';
 
-  const src = assetUrl(active.file);
+  const src = active.file ? assetUrl(active.file) : `book-${shape.id}`;
+  const cm = shape.cm ?? [28, 28, 4.5];
+  const book: BookBoxDims = { w: cm[0], d: cm[1], h: cm[2] };
 
   return (
     <div className="box-studio">
@@ -970,7 +970,7 @@ export default function BoxStudio3D() {
               </button>
             ))}
           </div>
-          <Viewer key={`${src}-${look}`} url={src} scale={modelScale} assetId={active.id} kind={active.kind} look={look} />
+          <Viewer key={`${src}-${look}`} url={src} scale={modelScale} assetId={active.id} kind={active.kind} look={look} book={book} />
 
           <div className="box-studio__meta">
             <h2>{active.label}</h2>
@@ -987,11 +987,13 @@ export default function BoxStudio3D() {
             <p>
               <span className="box-studio__k">Shape</span> {shape.label} · {scaleHint}
             </p>
-            <p className="box-studio__file">
-              <a href={src} download>
-                {active.file}
-              </a>
-            </p>
+            {active.file ? (
+              <p className="box-studio__file">
+                <a href={src} download>
+                  {active.file}
+                </a>
+              </p>
+            ) : null}
           </div>
         </section>
       </div>

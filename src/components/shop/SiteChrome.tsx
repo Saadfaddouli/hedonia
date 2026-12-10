@@ -31,7 +31,6 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
   const [q, setQ] = useState('');
   const [promo, setPromo] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [brandsOpen, setBrandsOpen] = useState(false);
   const [clubOpen, setClubOpen] = useState(false);
   const [clubJoined, setClubJoined] = useState(false);
   const clubLive = clubOfferLive();
@@ -71,10 +70,7 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
   }, [promos.length]);
 
   useEffect(() => {
-    const close = () => {
-      setHelpOpen(false);
-      setBrandsOpen(false);
-    };
+    const close = () => setHelpOpen(false);
     window.addEventListener('scroll', close, { passive: true });
     return () => window.removeEventListener('scroll', close);
   }, []);
@@ -83,31 +79,7 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
     <>
       <div className="site-chrome">
         <div className="site-topbar">
-          <div className="site-topbar__side site-topbar__side--left">
-            <div className="site-topbar__menu">
-              <button
-                type="button"
-                className="site-topbar__link site-topbar__btn"
-                aria-expanded={brandsOpen}
-                onClick={() => {
-                  setHelpOpen(false);
-                  setBrandsOpen((v) => !v);
-                }}
-              >
-                {bar.brands}
-                <span className="site-topbar__chev" aria-hidden="true" />
-              </button>
-              {brandsOpen ? (
-                <div className="site-topbar__panel site-topbar__panel--left">
-                  {HOUSE_BRANDS.map((b) => (
-                    <a key={b.id} href={brandPath(b.id, lang)}>
-                      {b.name}
-                    </a>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
+          <div className="site-topbar__side site-topbar__side--left" />
 
           {(() => {
             const line = promos[promo] || bar.promos[0];
@@ -158,17 +130,28 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
                 className="site-topbar__link site-topbar__btn"
                 aria-expanded={helpOpen}
                 onClick={() => {
-                  setBrandsOpen(false);
                   setHelpOpen((v) => !v);
                 }}
               >
+                <svg className="site-topbar__burger" viewBox="0 0 16 12" aria-hidden="true">
+                  <path d="M0 1h16M0 6h16M0 11h16" />
+                </svg>
                 {bar.help}
-                <span className="site-topbar__chev" aria-hidden="true" />
               </button>
               {helpOpen ? (
                 <div className="site-topbar__panel">
-                  <a href={houseHref}>{bar.helpHouse}</a>
-                  <a href="tel:+212522208496">{bar.helpPhone}</a>
+                  <div className="site-topbar__group" role="group" aria-label={bar.brands}>
+                    <span className="site-topbar__fx-label">{bar.brands}</span>
+                    {HOUSE_BRANDS.map((b) => (
+                      <a key={b.id} href={brandPath(b.id, lang)}>
+                        {b.name}
+                      </a>
+                    ))}
+                  </div>
+                  <div className="site-topbar__group">
+                    <a href={houseHref}>{bar.helpHouse}</a>
+                    <a href="tel:+212522208496">{bar.helpPhone}</a>
+                  </div>
                   <div className="site-topbar__fx" role="group" aria-label={bar.currency}>
                     <span className="site-topbar__fx-label">{bar.currency}</span>
                     <div className="site-topbar__fx-row">

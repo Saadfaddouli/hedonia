@@ -656,6 +656,16 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   margin: 0 0 1.25rem;
 }
 
+.open-essay__logo {
+  margin: 0 0 1.75rem;
+}
+
+.open-essay__logo img {
+  display: block;
+  width: clamp(14rem, 24vw, 19rem);
+  height: auto;
+}
+
 .open-essay__brand--plain {
   font-family: var(--font-sans, "Jost", sans-serif);
   font-size: clamp(1.05rem, 1.7vw, 1.3rem);
