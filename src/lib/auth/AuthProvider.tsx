@@ -38,9 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let alive = true;
     let unsubscribe: (() => void) | undefined;
     const idle = (fn: () => void) =>
-      'requestIdleCallback' in window
+      typeof window.requestIdleCallback === 'function'
         ? window.requestIdleCallback(fn, { timeout: 2500 })
-        : window.setTimeout(fn, 1200);
+        : setTimeout(fn, 1200);
     idle(() => void client().then((supabase) => {
       if (!alive) return;
       if (!supabase) {

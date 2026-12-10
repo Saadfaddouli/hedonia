@@ -156,14 +156,19 @@ function Sheet({
 }) {
   const [W, D, H] = design.cm;
   const tele = isTelescope(design);
-  const heart = tele && (design as TelescopeDesign).content.type === 'heart';
+  const kind = tele ? (design as TelescopeDesign).content.type : 'book';
+  const heart = kind === 'heart';
+  const jar = kind === 'jar';
+  const flow = kind === 'flowpack';
+  // Lakrids (cœur, bocal, flow-pack) : coloris marque imposés, logo client sur sa zone seulement.
+  const locked = heart || jar || flow;
   const turn = turnOf(design);
   const aspect = useLogoAspect(p);
-  // Cœur Lakrids : coloris marque imposés, logo client au médaillon seulement.
-  const paper = p.on && !heart ? p.paper : design.paper;
-  const ink = p.on && !heart ? p.ink : design.ink;
-  const interior = p.on && !heart ? p.interior : design.interior;
-  const showLogo = !heart && p.on && p.cover.mode === 'logo' && aspect;
+  const paper = p.on && !locked ? p.paper : design.paper;
+  const ink = p.on && !locked ? p.ink : design.ink;
+  const interior = p.on && !locked ? p.interior : design.interior;
+  const showLogo = !locked && p.on && p.cover.mode === 'logo' && aspect;
+  const clientLogo = p.on && p.cover.logoUrl ? 'Logo client' : 'Emplacement logo';
   const logo = showLogo ? logoSizeCm(p, W, D, aspect, turn) : null;
   const today = new Date();
   const date = today.toLocaleDateString('fr-FR');
@@ -180,7 +185,7 @@ function Sheet({
   const ct = turn * k1;
 
   /* Coupe A–A — livre : fond + dos + couvercle autour du bac ; télescope : couvercle emboîté sur le fond. */
-  const n2 = pickScale(W, 92);
+  const n2 = Math.max(pickScale(W, 92), pickScale(H, 34));
   const k2 = 10 / n2;
   const e = BOARD;
   const g = 0.1;
@@ -228,7 +233,24 @@ function Sheet({
         ['Contenu', '6 secteurs · billes dragéifiées'],
         ['Carton', `gris ${fmtCm(BOARD * 10)} mm`],
       ]
-    : [
+    : jar
+      ? [
+          ['Format', `Ø ${fmtCm(W)} × ${fmtCm(H)} cm`],
+          ['Bouchon', <Swatch key="p" c={paper} />],
+          ['Encre', <Swatch key="i" c={ink} />],
+          ['Dessus bouchon', `${clientLogo} · Ø ${fmtCm(W)} cm`],
+          ['Étiquette', `bandeau ${fmtCm(JAR_BAND)} cm · Lakrids by Bülow`],
+          ['Contenant', 'verre'],
+        ]
+      : flow
+        ? [
+            ['Format', `${fmtCm(W)} × ${fmtCm(D)} × ${fmtCm(H)} cm`],
+            ['Film', <Swatch key="p" c={paper} />],
+            ['Encre', <Swatch key="i" c={ink} />],
+            ['Face avant', `${clientLogo} · ${fmtCm(W * 0.8)} × ${fmtCm(D * 0.13)} cm`],
+            ['Soudures', `haut ${fmtCm(FLOW_SEAL_T * 10)} mm · bas ${fmtCm(FLOW_SEAL_B * 10)} mm · dos ${fmtCm(FLOW_FIN * 10)} mm`],
+          ]
+        : [
     ['Format', `${fmtCm(W)} × ${fmtCm(D)} × ${fmtCm(H)} cm`],
     ['Papier', <Swatch key="p" c={paper} />],
     [p.on && p.cover.foil ? 'Dorure à chaud' : 'Encre / dorure', <Swatch key="i" c={ink} />],
@@ -278,10 +300,12 @@ function Sheet({
       <Title x={148} y={16}>{`VUE DE DESSUS  1:${String(n1).replace('.', ',')}`}</Title>
       {heart ? (
         <path d={heartPath(tvX, tvY, bw, bd)} fill={paper} stroke={INK} strokeWidth={0.35} />
+      ) : jar ? (
+        <circle cx={tvX + bw / 2} cy={tvY + bd / 2} r={bw / 2} fill={paper} stroke={INK} strokeWidth={0.35} />
       ) : (
         <rect x={tvX} y={tvY} width={bw} height={bd} fill={paper} />
       )}
-      {assets.cover && !heart ? (
+      {assets.cover && !locked ? (
         <image
           href={assets.cover}
           x={tvX - ct / 2}
@@ -292,7 +316,7 @@ function Sheet({
           clipPath="url(#tv-clip)"
         />
       ) : null}
-      {heart ? null : <rect x={tvX} y={tvY} width={bw} height={bd} fill="none" stroke={INK} strokeWidth={0.35} />}
+      {heart || jar ? null : <rect x={tvX} y={tvY} width={bw} height={bd} fill="none" stroke={INK} strokeWidth={0.35} />}
       {logo ? (
         (() => {
           const lw = logo.w * k1;
@@ -367,6 +391,10 @@ function Sheet({
       </text>
       {heart ? (
         <HeartDieline design={design as TelescopeDesign} paper={paper} />
+      ) : jar ? (
+        <JarDieline design={design as TelescopeDesign} paper={paper} />
+      ) : flow ? (
+        <FlowDieline design={design as TelescopeDesign} paper={paper} />
       ) : tele ? (
         <TelescopeDieline design={design as TelescopeDesign} paper={paper} cover={assets.cover} turn={turn} />
       ) : (
@@ -386,7 +414,7 @@ function Sheet({
           PERSONNALISATION EN LIGNE
         </text>
         <text x={118} y={11.2} textAnchor="end" fontSize={3.4} fontWeight={700} fontFamily={F} fill={INK}>
-          {`${tele ? 'Boîte télescope' : 'Boîte-livre'} ${design.label}`}
+          {jar || flow ? design.label : `${tele ? 'Boîte télescope' : 'Boîte-livre'} ${design.label}`}
         </text>
         <Cell x={3} y={18} k="Réf." v={ref} />
         <Cell x={64} y={18} k="Date" v={date} />
@@ -470,6 +498,82 @@ function HeartDieline({ design, paper }: { design: TelescopeDesign; paper: strin
     <g>
       {plates}
       {strips}
+    </g>
+  );
+}
+
+/** Cotes JarBox / FlowPack (cm). */
+const JAR_BAND = 5.5;
+const JAR_ARC = 0.93;
+const FLOW_SEAL_T = 0.4;
+const FLOW_SEAL_B = 0.6;
+const FLOW_FIN = 0.8;
+
+const flatLabel = (x: number, y: number, s: string) => (
+  <text x={x} y={y} textAnchor="middle" fontSize={2.6} letterSpacing={0.3} fontFamily={F} fill="#555">
+    {s}
+  </text>
+);
+
+/** Bocal : dessus bouchon (disque) + chant bouchon + bandeau étiquette sur verre. */
+function JarDieline({ design, paper }: { design: TelescopeDesign; paper: string }) {
+  const [dia, , H] = design.cm;
+  const cap = { len: Math.PI * dia, h: design.lidH };
+  const band = { len: JAR_ARC * Math.PI * (dia - 0.4), h: JAR_BAND };
+  const gap = 6;
+  const stripW = Math.max(cap.len, band.len);
+  const totW = dia + gap + stripW;
+  const totD = Math.max(dia, cap.h + gap + band.h);
+  const k = Math.min(250 / totW, 96 / totD);
+  const ox = 14 + (272 - totW * k) / 2;
+  const oy = 166;
+  const r = (dia / 2) * k;
+  const sx = ox + (dia + gap) * k;
+  const strip = (y: number, b: { len: number; h: number }, label: string) => (
+    <g>
+      <rect x={sx} y={y} width={b.len * k} height={b.h * k} fill={paper} stroke={INK} strokeWidth={0.3} />
+      <DimH x1={sx} x2={sx + b.len * k} y={y - 2.5} from={y} label={fmtCm(b.len)} />
+      <DimV y1={y} y2={y + b.h * k} x={sx + b.len * k + 3} from={sx + b.len * k} label={fmtCm(b.h)} right />
+      {flatLabel(sx + (b.len * k) / 2, y + b.h * k + 5, label)}
+    </g>
+  );
+  return (
+    <g>
+      <circle cx={ox + r} cy={oy + r} r={r} fill={paper} stroke={INK} strokeWidth={0.3} />
+      <rect x={ox + r - r * 0.66} y={oy + r - r * 0.2} width={r * 1.32} height={r * 0.4} fill="none" stroke={ACC} strokeWidth={0.25} strokeDasharray="1.2 0.8" />
+      <DimH x1={ox} x2={ox + 2 * r} y={oy - 3} from={oy} label={`Ø ${fmtCm(dia)}`} />
+      {flatLabel(ox + r, oy + 2 * r + 5, 'DESSUS BOUCHON')}
+      {strip(oy, cap, 'CHANT BOUCHON')}
+      {strip(oy + (cap.h + gap) * k, band, `ÉTIQUETTE VERRE · H ${fmtCm(H)}`)}
+    </g>
+  );
+}
+
+/** Flow-pack : film à plat, soudure dorsale + soudures haut / bas, face avant au centre. */
+function FlowDieline({ design, paper }: { design: TelescopeDesign; paper: string }) {
+  const [W, D, T] = design.cm;
+  const filmW = 2 * (W + T / 2) + 2 * FLOW_FIN;
+  const k = Math.min(250 / filmW, 100 / D);
+  const fw = filmW * k;
+  const fd = D * k;
+  const ox = 14 + (272 - fw) / 2;
+  const oy = 162;
+  const fold = (c: number) => ox + c * k;
+  const front0 = FLOW_FIN + T / 4 + W / 2 + T / 4;
+  const dash = { stroke: ACC, strokeWidth: 0.25, strokeDasharray: '1.2 0.8' };
+  return (
+    <g>
+      <rect x={ox} y={oy} width={fw} height={fd} fill={paper} stroke={INK} strokeWidth={0.3} />
+      {[FLOW_FIN, front0, front0 + W, filmW - FLOW_FIN].map((c) => (
+        <line key={c} x1={fold(c)} y1={oy} x2={fold(c)} y2={oy + fd} {...dash} />
+      ))}
+      <line x1={ox} y1={oy + FLOW_SEAL_T * k} x2={ox + fw} y2={oy + FLOW_SEAL_T * k} {...dash} />
+      <line x1={ox} y1={oy + fd - FLOW_SEAL_B * k} x2={ox + fw} y2={oy + fd - FLOW_SEAL_B * k} {...dash} />
+      <rect x={fold(front0 + W * 0.1)} y={oy + fd * 0.6} width={W * 0.8 * k} height={D * 0.13 * k} fill="none" stroke="#fff" strokeWidth={0.25} strokeDasharray="1.2 0.8" />
+      <DimH x1={ox} x2={ox + fw} y={oy + fd + 6} from={oy + fd} label={`film ${fmtCm(filmW)}`} below />
+      <DimH x1={fold(front0)} x2={fold(front0 + W)} y={oy - 3} from={oy} label={fmtCm(W)} />
+      <DimV y1={oy} y2={oy + fd} x={ox - 3} from={ox} label={fmtCm(D)} />
+      {flatLabel(fold(front0 + W / 2), oy + fd + 14, 'FACE AVANT · SOUDURES EN POINTILLÉ')}
     </g>
   );
 }

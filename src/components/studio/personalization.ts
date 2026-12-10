@@ -351,7 +351,7 @@ export function drawInner(ctx: CanvasRenderingContext2D, w: number, h: number, p
   ctx.textAlign = left ? 'left' : 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = p.inner.color;
-  let y = h * 0.2;
+  let y = h * 0.17;
   const logo =
     p.inner.logo === 'client' && im.logo
       ? p.cover.foil
@@ -365,7 +365,7 @@ export function drawInner(ctx: CanvasRenderingContext2D, w: number, h: number, p
     const lw = Math.min(w * 0.36, (logo.width / logo.height) * lh);
     const lx = left ? x + lw / 2 : x;
     drawContain(ctx, logo, lx, y + lh / 2, lw, lh);
-    y += lh + h * 0.07;
+    y += lh + h * 0.11;
   } else y = h * 0.32;
   const k = p.inner.scale ?? 1;
   if (p.inner.title) {
