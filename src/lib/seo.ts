@@ -75,6 +75,26 @@ export function productPath(id: string, lang: Lang = 'fr') {
   return localePath(lang, `/produit/${id}`);
 }
 
+export const HOUSE_BRANDS = [
+  { id: 'valrhona', name: 'Valrhona', match: /valrhona/i },
+  { id: 'lakrids', name: 'Lakrids by Bülow', match: /lakrids|bülow|bulow/i },
+  { id: 'dream', name: 'Dream of Truffles', match: /dream of (sweden|truffles)/i },
+] as const;
+
+export function brandPath(id: string, lang: Lang = 'fr') {
+  return localePath(lang, `/marques/${id}`);
+}
+
+export function brandProducts(id: string): HedoniaProduct[] {
+  const brand = HOUSE_BRANDS.find((b) => b.id === id);
+  if (!brand) return [];
+  return allProducts().filter((product) =>
+    brand.match.test(
+      [product.name, ...(product.packages || []).map((p) => p.fill_label || '')].join(' '),
+    ),
+  );
+}
+
 /** Slug Instagram / SEO lisible (name + id), sans casser /produit/:id. */
 export function productSlug(product: Pick<HedoniaProduct, 'id' | 'name' | 'format'>) {
   const base = [product.name, product.format, product.id]

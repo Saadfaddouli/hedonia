@@ -1,0 +1,12 @@
+---
+import BrandView from '../../../views/BrandView.astro';
+import { HOUSE_BRANDS } from '../../../lib/seo';
+
+export function getStaticPaths() {
+  return HOUSE_BRANDS.map((b) => ({ params: { id: b.id } }));
+}
+
+const { id } = Astro.params;
+---
+
+<BrandView id={id!} lang="es" />

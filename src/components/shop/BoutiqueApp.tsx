@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { CollectionGroup, HedoniaProduct } from '../../lib/catalog';
 import {
@@ -7,7 +7,12 @@ import {
   productRowSpans,
   productShots,
 } from '../../lib/catalog';
-import { catalogueAnchor, clearCatalogueAnchor, pinProductAnchor } from '../../lib/catalogueAnchor';
+import {
+  catalogueAnchor,
+  clearCatalogueAnchor,
+  isBrandAnchor,
+  pinProductAnchor,
+} from '../../lib/catalogueAnchor';
 import { plateFor, ui } from '../../i18n/copy';
 import type { Lang } from '../../i18n/locale';
 import CatalogueServicesMatrix from './CatalogueServicesMatrix';
@@ -26,7 +31,7 @@ function plateBody(text: string) {
   );
 }
 
-function FamilySection({
+const FamilySection = memo(function FamilySection({
   group,
   index,
   lang,
@@ -115,7 +120,7 @@ function FamilySection({
       </div>
     </section>
   );
-}
+});
 
 export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
   const products = initialProducts;
@@ -131,6 +136,7 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
   const [coverLabel, setCoverLabel] = useState('');
   const [coverSwap, setCoverSwap] = useState(false);
   const t = ui(lang);
+  const openIndex = useCallback(() => setIndexOpen(true), []);
   const activeIndex = Math.max(0, groups.findIndex((g) => g.id === active));
   const activeGroup = groups[activeIndex];
   const activePlate =
@@ -148,58 +154,92 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
     if (!ok) setActive(OPENING_ID);
   }, [groups, active]);
 
-  /* Ancre `#p-…` / `#fam-…` : sortir de l’ouverture d’abord (Lenis.limit sinon ≈ hauteur triptyque). */
+  /* Ancre `#p-…` / `#fam-…` / `#brand-…`. Brand = rouvrir l’ouverture puis scroller. */
   useLayoutEffect(() => {
-    const a = catalogueAnchor();
-    if (!a) return;
-    const anchorId = a.slice(1);
-    anchorLockRef.current = true;
-    openingLiveRef.current = false;
-    setOpeningLive(false);
-    document.documentElement.dataset.anchor = '';
+    const go = (a: string) => {
+      const anchorId = a.slice(1);
+      const brand = isBrandAnchor(a);
+      anchorLockRef.current = true;
+      if (brand) {
+        delete document.documentElement.dataset.anchor;
+        openingLiveRef.current = true;
+        activeIdRef.current = OPENING_ID;
+        flushSync(() => {
+          setOpeningLive(true);
+          setActive(OPENING_ID);
+        });
+      } else {
+        document.documentElement.dataset.anchor = '';
+        openingLiveRef.current = false;
+        setOpeningLive(false);
+      }
 
-    const tick = window.setInterval(() => {
-      const lenis = (
-        window as Window & {
-          __hedoniaLenis?: {
-            scroll: number;
-            limit: number;
-            resize: () => void;
-            scrollTo: (t: string | number, o?: { immediate?: boolean }) => void;
-          };
+      let tries = 0;
+      const tick = window.setInterval(() => {
+        tries += 1;
+        const lenis = (
+          window as Window & {
+            __hedoniaLenis?: {
+              scroll: number;
+              limit: number;
+              resize: () => void;
+              scrollTo: (t: string | number, o?: { immediate?: boolean }) => void;
+            };
+          }
+        ).__hedoniaLenis;
+        const el = document.getElementById(anchorId);
+        const front = document.querySelector<HTMLElement>('.boutique__section--front');
+        const frontOn = !front || getComputedStyle(front).display !== 'none';
+        if (!el || !lenis) return;
+        if (brand && !frontOn && tries < 40) return;
+        lenis.resize();
+        if (!brand && lenis.limit < 2000) return;
+        const y = el.offsetTop;
+        lenis.scrollTo(y, { immediate: true });
+        if (Math.abs(lenis.scroll - y) < 160 || tries > 45) {
+          window.clearInterval(tick);
+          anchorLockRef.current = false;
+          clearCatalogueAnchor();
+          window.dispatchEvent(new CustomEvent('boutique:scroll-resync'));
         }
-      ).__hedoniaLenis;
-      const el = document.getElementById(anchorId);
-      if (!el || !lenis) return;
-      lenis.resize();
-      if (lenis.limit < 2000) return;
-      const y = el.offsetTop;
-      lenis.scrollTo(y, { immediate: true });
-      if (Math.abs(lenis.scroll - y) < 120) {
+      }, 50);
+      const stop = window.setTimeout(() => {
         window.clearInterval(tick);
+        const lenis = (
+          window as Window & {
+            __hedoniaLenis?: {
+              resize: () => void;
+              scrollTo: (t: number, o?: { immediate?: boolean }) => void;
+            };
+          }
+        ).__hedoniaLenis;
+        const el = document.getElementById(anchorId);
+        if (lenis && el) {
+          lenis.resize();
+          lenis.scrollTo(el.offsetTop, { immediate: true });
+        }
         anchorLockRef.current = false;
         clearCatalogueAnchor();
-        window.dispatchEvent(new CustomEvent('boutique:scroll-resync'));
-      }
-    }, 50);
-    const stop = window.setTimeout(() => {
-      window.clearInterval(tick);
-      const lenis = (
-        window as Window & {
-          __hedoniaLenis?: { resize: () => void; scrollTo: (t: number, o?: { immediate?: boolean }) => void };
-        }
-      ).__hedoniaLenis;
-      const el = document.getElementById(anchorId);
-      if (lenis && el) {
-        lenis.resize();
-        lenis.scrollTo(el.offsetTop, { immediate: true });
-      }
-      anchorLockRef.current = false;
-      clearCatalogueAnchor();
-    }, 2500);
+      }, 2800);
+      return () => {
+        window.clearInterval(tick);
+        window.clearTimeout(stop);
+      };
+    };
+
+    const a0 = catalogueAnchor();
+    let cancel = a0 ? go(a0) : undefined;
+
+    const onHash = () => {
+      const h = location.hash;
+      if (!/^#(p-|fam-|brand-)/.test(h)) return;
+      cancel?.();
+      cancel = go(h);
+    };
+    window.addEventListener('hashchange', onHash);
     return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(stop);
+      cancel?.();
+      window.removeEventListener('hashchange', onHash);
     };
   }, []);
 
@@ -264,15 +304,12 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
           setActiveSafe(OPENING_ID);
           return;
         }
-        const runway = root.querySelector<HTMLElement>('.front-triptych__runway');
         /*
-         * Séparation native : même critère fold (bottom > rootH),
-         * jamais un seuil mobile-only branché dans le path desktop.
-         * Timing = hauteur runway CSS (160dvh desktop / 210dvh @media mobile).
+         * Fin d’ouverture = bas de TOUT le front (triptyque + pages marques PDF),
+         * pas seulement le runway triptyque — sinon Valrhona/Lakrids/Dream disparaissent.
          */
-        const stillOpen = runway
-          ? runway.getBoundingClientRect().bottom > rootTop + rootH + 2
-          : ouverture.getBoundingClientRect().bottom > rootTop + rootH * 0.22;
+        const front = root.querySelector<HTMLElement>('#fam-ouverture .front') || ouverture;
+        const stillOpen = front.getBoundingClientRect().bottom > rootTop + rootH + 2;
         if (stillOpen) {
           setActiveSafe(OPENING_ID);
           return;
@@ -290,6 +327,19 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
         };
         pinHead();
         requestAnimationFrame(pinHead);
+        return;
+      }
+
+      /* Mobile : la fenêtre ::before montre la cover fixe dès l’entrée de la section par le bas. */
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        let entered: string | null = null;
+        for (const section of root.querySelectorAll<HTMLElement>('.boutique__section[data-fam]')) {
+          const id = section.getAttribute('data-fam');
+          if (!id || id === OPENING_ID) continue;
+          if (section.getBoundingClientRect().top < rootTop + rootH - 1) entered = id;
+          else break;
+        }
+        if (entered) setActiveSafe(entered);
         return;
       }
 
@@ -325,9 +375,17 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
         setActive(OPENING_ID);
       });
       const pinTail = () => {
+        if (!openingLiveRef.current) return;
         const lenis = getLenis();
         lenis?.resize();
-        const end = Math.max(0, (lenis?.limit ?? 0) - 64);
+        /* Desktop : Services restent dans le flux sous le front → viser le bas du front, pas limit. */
+        const front = root.querySelector<HTMLElement>('#fam-ouverture .front') || ouverture;
+        const frontBottom =
+          front.getBoundingClientRect().bottom - root.getBoundingClientRect().top + scrollY();
+        const end = Math.max(
+          0,
+          Math.min((lenis?.limit ?? 0) - 64, frontBottom - root.clientHeight - 64),
+        );
         lenis?.scrollTo(end, { immediate: true });
         root.scrollTop = end;
       };
@@ -488,7 +546,7 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
               group={g}
               index={i + 1}
               lang={lang}
-              onOpenIndex={() => setIndexOpen(true)}
+              onOpenIndex={openIndex}
             />
           ))}
 
@@ -498,7 +556,7 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
               group={epicerieGroup}
               index={giftGroups.length + 1}
               lang={lang}
-              onOpenIndex={() => setIndexOpen(true)}
+              onOpenIndex={openIndex}
             />
           ) : null}
 

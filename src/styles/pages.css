@@ -122,35 +122,29 @@
   white-space: nowrap;
 }
 
-.site-topbar__promo--btn {
+.site-topbar__promo--btn,
+.site-topbar__promo--link {
   appearance: none;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
   cursor: pointer;
-  max-width: min(42rem, 56vw);
+  max-width: min(48rem, 62vw);
   padding: 0;
+  display: block;
+  text-align: center;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.site-topbar__a11y {
-  width: 0.7rem;
-  height: 0.7rem;
-  border: 1px solid currentColor;
-  border-radius: 99px;
-  display: inline-block;
-  position: relative;
-}
-
-.site-topbar__a11y::after {
-  content: "";
-  position: absolute;
-  inset: 0.14rem auto auto 50%;
-  width: 0.16rem;
-  height: 0.16rem;
-  border-radius: 99px;
-  background: currentColor;
-  transform: translateX(-50%);
+.site-topbar__promo--link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
 }
 
 .site-topbar__chev {
@@ -280,6 +274,11 @@
   gap: 0.4rem;
   z-index: 2;
   color: #141414;
+}
+
+.site-topbar__panel--left {
+  right: auto;
+  left: 0;
 }
 
 .site-topbar__panel a {
@@ -486,7 +485,9 @@ body:has(.boutique.is-opening) .site-header__brand {
     display: none;
   }
 
-  .site-topbar__promo {
+  .site-topbar__promo,
+  .site-topbar__promo--btn,
+  .site-topbar__promo--link {
     text-align: left;
   }
 

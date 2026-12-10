@@ -172,29 +172,21 @@ export type OpeningTriptychCell = {
   familyId: string;
 };
 
-export type OpeningSpread =
-  | {
-      kind: 'triptych';
-      page: number;
-      cells: OpeningTriptychCell[];
-    }
-  | {
-      kind: 'sticky';
-      page: number;
-      photo: { src: string; alt: string };
-      essay: OpeningEssay;
-      flip?: boolean;
-      /** Hero plein cadre — pin / pause scroll. */
-      pin?: boolean;
-    };
+export type OpeningSpread = {
+  kind: 'triptych';
+  page: number;
+  cells: OpeningTriptychCell[];
+};
 
-function essayFor(id: string, lang: Lang): OpeningEssay {
-  const fr = OPENING_FR.find((e) => e.id === id)!;
+/** Essais marques — pour pages maison (plus dans le catalogue). */
+export function brandEssay(id: string, lang: Lang): OpeningEssay | undefined {
+  const fr = OPENING_FR.find((e) => e.id === id);
+  if (!fr) return undefined;
   if (lang === 'fr') return fr;
   return { ...fr, ...OPENING_EN[id] } as OpeningEssay;
 }
 
-/** Ouverture : triptyque 3 images dès le 1er viewport, marque en dessous. */
+/** Ouverture catalogue : triptyque familles seul (pas de pages marques PDF). */
 export function openingSpreads(lang: Lang): OpeningSpread[] {
   const en = lang === 'en';
   return [
@@ -775,10 +767,73 @@ export function ui(lang: Lang) {
   return UI[lang];
 }
 
+export type TopbarPromo = {
+  id: string;
+  text: string;
+  /** Route maison / ancre. Jamais `/collections/…`. */
+  href?: string;
+  action?: 'club';
+};
+
+/** Marques partenaires — lien maison (plus d’ancres `#brand-` dans le catalogue). */
+const TOPBAR_BRANDS_FR: TopbarPromo[] = [
+  {
+    id: 'valrhona',
+    text: 'VALRHONA — Depuis plus de cent ans, l’art du bonbon de chocolat.',
+    href: '/maison',
+  },
+  {
+    id: 'lakrids',
+    text: 'LAKRIDS BY BÜLOW — Réglisse chocolatée, fabriquée à Copenhague.',
+    href: '/maison',
+  },
+  {
+    id: 'dream',
+    text: 'DREAM OF TRUFFLES — Luxe scandinave, truffes depuis la Suède.',
+    href: '/maison',
+  },
+];
+
+const TOPBAR_BRANDS_EN: TopbarPromo[] = [
+  {
+    id: 'valrhona',
+    text: 'VALRHONA — For over a century, the art of the chocolate bonbon.',
+    href: '/maison',
+  },
+  {
+    id: 'lakrids',
+    text: 'LAKRIDS BY BÜLOW — Chocolate liquorice, made in Copenhagen.',
+    href: '/maison',
+  },
+  {
+    id: 'dream',
+    text: 'DREAM OF TRUFFLES — Scandinavian luxury, truffles from Sweden.',
+    href: '/maison',
+  },
+];
+
+const TOPBAR_BRANDS_ES: TopbarPromo[] = [
+  {
+    id: 'valrhona',
+    text: 'VALRHONA — Desde hace más de cien años, el arte del bombón.',
+    href: '/maison',
+  },
+  {
+    id: 'lakrids',
+    text: 'LAKRIDS BY BÜLOW — Regaliz con chocolate, hecha en Copenhague.',
+    href: '/maison',
+  },
+  {
+    id: 'dream',
+    text: 'DREAM OF TRUFFLES — Lujo escandinavo, trufas desde Suecia.',
+    href: '/maison',
+  },
+];
+
 export function topbarCopy(lang: Lang) {
   if (lang === 'en') {
     return {
-      accessibility: 'Accessibility',
+      brands: 'Our brands',
       businessGifts: 'Corporate gifts',
       help: 'Need help?',
       helpHouse: 'The house',
@@ -786,16 +841,23 @@ export function topbarCopy(lang: Lang) {
       currency: 'Currency',
       countryLang: 'Country & language',
       promos: [
-        'LOYALTY CLUB — Double loyalty points until 13/12.',
-        'Your logo on the box — online personalisation, soon.',
-        'New collection 2026-27 — open the catalogue.',
-        'Casablanca delivery & boutique pickup — ask the team.',
+        {
+          id: 'club',
+          text: 'LOYALTY CLUB — Double loyalty points until 13/12.',
+          action: 'club' as const,
+        },
+        ...TOPBAR_BRANDS_EN,
+        {
+          id: 'delivery',
+          text: 'Casablanca delivery & boutique pickup — the Hédonia team.',
+          href: '/maison',
+        },
       ],
     };
   }
   if (lang === 'es') {
     return {
-      accessibility: 'Accesibilidad',
+      brands: 'Nuestras marcas',
       businessGifts: 'Regalos de empresa',
       help: '¿Necesita ayuda?',
       helpHouse: 'La casa',
@@ -803,15 +865,22 @@ export function topbarCopy(lang: Lang) {
       currency: 'Divisa',
       countryLang: 'País e idioma',
       promos: [
-        'CLUB FIDELIDAD — Puntos dobles hasta el 13/12.',
-        'Su logo en la caja — personalización online, pronto.',
-        'Nueva colección 2026-27 — abra el catálogo.',
-        'Entrega Casablanca y recogida boutique — el equipo Hédonia.',
+        {
+          id: 'club',
+          text: 'CLUB FIDELIDAD — Puntos dobles hasta el 13/12.',
+          action: 'club' as const,
+        },
+        ...TOPBAR_BRANDS_ES,
+        {
+          id: 'delivery',
+          text: 'Entrega Casablanca y recogida boutique — el equipo Hédonia.',
+          href: '/maison',
+        },
       ],
     };
   }
   return {
-    accessibility: 'Accessibilité',
+    brands: 'Nos marques',
     businessGifts: "Cadeaux d'affaires",
     help: "Besoin d'aide ?",
     helpHouse: 'La maison',
@@ -819,10 +888,17 @@ export function topbarCopy(lang: Lang) {
     currency: 'Devise',
     countryLang: 'Pays et Langue',
     promos: [
-      'OFFRE CLUB FIDÉLITÉ — Doublement de vos points fidélité jusqu’au 13/12.',
-      'Votre logo sur la boîte — personnalisation en ligne, bientôt.',
-      'Nouvelle collection 2026-27 — ouvrez le catalogue.',
-      'Livraison Casablanca & retrait boutique — l’équipe Hédonia.',
+      {
+        id: 'club',
+        text: 'OFFRE CLUB FIDÉLITÉ — Doublement de vos points fidélité jusqu’au 13/12.',
+        action: 'club' as const,
+      },
+      ...TOPBAR_BRANDS_FR,
+      {
+        id: 'delivery',
+        text: 'Livraison Casablanca & retrait boutique — l’équipe Hédonia.',
+        href: '/maison',
+      },
     ],
   };
 }

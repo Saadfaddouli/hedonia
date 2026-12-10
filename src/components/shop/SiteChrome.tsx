@@ -4,7 +4,7 @@ import { useCurrencyStore, useMoney } from '../../store/currencyStore';
 import { CURRENCIES, type Currency } from '../../lib/currency';
 import { topbarCopy, ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
-import { allProducts } from '../../lib/seo';
+import { HOUSE_BRANDS, allProducts, brandPath } from '../../lib/seo';
 import { clubOfferLive, readClubJoined } from '../../lib/loyalty';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
 import CartDrawer from './CartDrawer';
@@ -31,6 +31,7 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
   const [q, setQ] = useState('');
   const [promo, setPromo] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [brandsOpen, setBrandsOpen] = useState(false);
   const [clubOpen, setClubOpen] = useState(false);
   const [clubJoined, setClubJoined] = useState(false);
   const clubLive = clubOfferLive();
@@ -54,7 +55,7 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
   const houseHref = localePath(lang, '/maison');
   const promos = useMemo(() => {
     if (clubLive && !clubJoined) return bar.promos;
-    return bar.promos.filter((_, i) => i !== 0);
+    return bar.promos.filter((p) => p.action !== 'club');
   }, [bar.promos, clubLive, clubJoined]);
 
   useEffect(() => {
@@ -70,7 +71,10 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
   }, [promos.length]);
 
   useEffect(() => {
-    const close = () => setHelpOpen(false);
+    const close = () => {
+      setHelpOpen(false);
+      setBrandsOpen(false);
+    };
     window.addEventListener('scroll', close, { passive: true });
     return () => window.removeEventListener('scroll', close);
   }, []);
@@ -80,16 +84,34 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
       <div className="site-chrome">
         <div className="site-topbar">
           <div className="site-topbar__side site-topbar__side--left">
-            <a className="site-topbar__link" href="#catalogue">
-              <span className="site-topbar__a11y" aria-hidden="true" />
-              {bar.accessibility}
-            </a>
+            <div className="site-topbar__menu">
+              <button
+                type="button"
+                className="site-topbar__link site-topbar__btn"
+                aria-expanded={brandsOpen}
+                onClick={() => {
+                  setHelpOpen(false);
+                  setBrandsOpen((v) => !v);
+                }}
+              >
+                {bar.brands}
+                <span className="site-topbar__chev" aria-hidden="true" />
+              </button>
+              {brandsOpen ? (
+                <div className="site-topbar__panel site-topbar__panel--left">
+                  {HOUSE_BRANDS.map((b) => (
+                    <a key={b.id} href={brandPath(b.id, lang)}>
+                      {b.name}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {(() => {
             const line = promos[promo] || bar.promos[0];
-            const isClubLine = /club|fidélité|loyalty|fidelidad/i.test(line);
-            if (clubLive && !clubJoined && isClubLine) {
+            if (line.action === 'club' && clubLive && !clubJoined) {
               return (
                 <button
                   type="button"
@@ -104,13 +126,27 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
                     setClubOpen(true);
                   }}
                 >
-                  {line}
+                  {line.text}
                 </button>
+              );
+            }
+            if (line.href) {
+              const href = line.href.startsWith('#')
+                ? `${localePath(lang, '/')}${line.href}`
+                : localePath(lang, line.href);
+              return (
+                <a
+                  className="site-topbar__promo site-topbar__promo--link"
+                  href={href}
+                  aria-live="polite"
+                >
+                  {line.text}
+                </a>
               );
             }
             return (
               <p className="site-topbar__promo" aria-live="polite">
-                {line}
+                {line.text}
               </p>
             );
           })()}
@@ -122,6 +158,7 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
                 className="site-topbar__link site-topbar__btn"
                 aria-expanded={helpOpen}
                 onClick={() => {
+                  setBrandsOpen(false);
                   setHelpOpen((v) => !v);
                 }}
               >

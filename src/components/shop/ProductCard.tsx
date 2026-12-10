@@ -16,27 +16,56 @@ function isProductPixel(r: number, g: number, b: number, a: number) {
   return dr * dr + dg * dg + db * db > 26 * 26;
 }
 
+type ShotPlan = { classes: string[]; props: [string, string][] };
+
+const SHOT_CLASSES = [
+  'is-full',
+  'is-strip',
+  'is-crop',
+  'is-crop-l',
+  'is-crop-r',
+  'is-crop-t',
+  'is-crop-b',
+  'is-bleed-l',
+  'is-bleed-r',
+  'is-bleed-t',
+  'is-bleed-b',
+];
+const SHOT_PROPS = ['--gap-l', '--gap-r', '--gap-t', '--gap-b', '--band', '--focus', '--aspect'];
+const shotPlans = new Map<string, ShotPlan | null>();
+let shotCanvas: HTMLCanvasElement | null = null;
+
 /** Corde longue = le sujet est tranché net, pas un bord naturel. */
 function placeShot(img: HTMLImageElement) {
-  const target = (img.closest('.product__visual') as HTMLElement | null) || img;
-  const sample = 160;
-  const canvas = document.createElement('canvas');
-  canvas.width = sample;
-  canvas.height = sample;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx || !img.naturalWidth) return;
-  try {
-    ctx.drawImage(img, 0, 0, sample, sample);
-  } catch {
-    return;
+  if (!img.naturalWidth) return;
+  const key = img.currentSrc || img.src;
+  let plan = shotPlans.get(key);
+  if (plan === undefined) {
+    plan = measureShot(img);
+    shotPlans.set(key, plan);
   }
-  ctx.clearRect(0, 0, sample, sample);
-  ctx.drawImage(img, 0, 0, sample, sample);
+  if (!plan) return;
+  const target = (img.closest('.product__visual') as HTMLElement | null) || img;
+  target.classList.remove(...SHOT_CLASSES);
+  for (const prop of SHOT_PROPS) target.style.removeProperty(prop);
+  target.classList.add(...plan.classes);
+  for (const [prop, value] of plan.props) target.style.setProperty(prop, value);
+}
+
+function measureShot(img: HTMLImageElement): ShotPlan | null {
+  const sample = 160;
+  shotCanvas ||= document.createElement('canvas');
+  shotCanvas.width = sample;
+  shotCanvas.height = sample;
+  const ctx = shotCanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
   let data: Uint8ClampedArray;
   try {
+    ctx.clearRect(0, 0, sample, sample);
+    ctx.drawImage(img, 0, 0, sample, sample);
     data = ctx.getImageData(0, 0, sample, sample).data;
   } catch {
-    return;
+    return null;
   }
   const col = new Array<number>(sample).fill(0);
   const row = new Array<number>(sample).fill(0);
@@ -53,39 +82,26 @@ function placeShot(img: HTMLImageElement) {
     for (let i = arr.length - 1; i >= 0; i--) if (arr[i] > 0) return i;
     return -1;
   };
-  target.classList.remove(
-    'is-full',
-    'is-strip',
-    'is-crop',
-    'is-crop-l',
-    'is-crop-r',
-    'is-crop-t',
-    'is-crop-b',
-    'is-bleed-l',
-    'is-bleed-r',
-    'is-bleed-t',
-    'is-bleed-b',
-  );
-  for (const key of ['--gap-l', '--gap-r', '--gap-t', '--gap-b', '--band', '--focus', '--aspect']) {
-    target.style.removeProperty(key);
-  }
   const fl = first(col);
   const fr = last(col);
   const ft = first(row);
   const fb = last(row);
-  if (fr < 0) return;
+  if (fr < 0) return { classes: [], props: [] };
   const spanX = fr - fl + 1;
   const spanY = fb - ft + 1;
   const band = spanY / sample;
   const sideCut = col[fl] / spanY >= 0.32 && col[fr] / spanY >= 0.32;
   if (spanX / sample >= 0.7 && band <= 0.55 && sideCut) {
-    target.classList.add('is-strip');
-    target.style.setProperty('--gap-t', (ft / sample).toFixed(3));
-    target.style.setProperty('--gap-b', ((sample - 1 - fb) / sample).toFixed(3));
-    target.style.setProperty('--band', band.toFixed(3));
-    target.style.setProperty('--focus', ((ft + fb) / 2 / sample).toFixed(3));
-    target.style.setProperty('--aspect', (img.naturalWidth / img.naturalHeight).toFixed(4));
-    return;
+    return {
+      classes: ['is-strip'],
+      props: [
+        ['--gap-t', (ft / sample).toFixed(3)],
+        ['--gap-b', ((sample - 1 - fb) / sample).toFixed(3)],
+        ['--band', band.toFixed(3)],
+        ['--focus', ((ft + fb) / 2 / sample).toFixed(3)],
+        ['--aspect', (img.naturalWidth / img.naturalHeight).toFixed(4)],
+      ],
+    };
   }
   const cuts = [
     { side: 'l', chord: col[fl] / spanY, gap: fl / sample },
@@ -94,14 +110,11 @@ function placeShot(img: HTMLImageElement) {
     { side: 'b', chord: row[fb] / spanX, gap: (sample - 1 - fb) / sample },
   ].filter((edge) => edge.chord >= 0.32);
   // 0 / 3+ côtés = packshot plein cadre. Bleed magazine = 1–2 tranchants seulement.
-  if (!cuts.length || cuts.length >= 3) {
-    target.classList.add('is-full');
-    return;
-  }
-  for (const edge of cuts) {
-    target.classList.add(`is-bleed-${edge.side}`);
-    target.style.setProperty(`--gap-${edge.side}`, edge.gap.toFixed(3));
-  }
+  if (!cuts.length || cuts.length >= 3) return { classes: ['is-full'], props: [] };
+  return {
+    classes: cuts.map((edge) => `is-bleed-${edge.side}`),
+    props: cuts.map((edge) => [`--gap-${edge.side}`, edge.gap.toFixed(3)] as [string, string]),
+  };
 }
 
 function Plus() {

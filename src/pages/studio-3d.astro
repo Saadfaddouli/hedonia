@@ -1,0 +1,239 @@
+---
+import BoxStudio3D from '../components/studio/BoxStudio3D';
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Studio 3D boîtes — Hédonia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style is:global>
+      :root {
+        --paper: #f4ece1;
+        --ink: #141414;
+        --muted: #6b6b6b;
+        --line: rgba(20, 20, 20, 0.12);
+        --accent: #b31f24;
+        --edge: clamp(1rem, 3vw, 2rem);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Jost, 'Helvetica Neue', Helvetica, sans-serif;
+        font-weight: 300;
+      }
+      a {
+        color: inherit;
+      }
+      .box-studio {
+        padding: 1.5rem var(--edge) 3rem;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      .box-studio__eyebrow {
+        margin: 0;
+        font-size: 0.68rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .box-studio__title {
+        margin: 0.45rem 0 0;
+        font-weight: 400;
+        font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+        letter-spacing: 0.02em;
+      }
+      .box-studio__lede {
+        margin: 0.75rem 0 0;
+        max-width: 42rem;
+        font-size: 0.92rem;
+        line-height: 1.55;
+        color: #3a3a3a;
+      }
+      .box-studio__lede strong {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .box-studio__layout {
+        display: grid;
+        grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+        gap: 1.5rem;
+        margin-top: 1.75rem;
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        .box-studio__layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      .box-studio__filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0.85rem;
+      }
+      .box-studio__filters button,
+      .box-studio__shape-row button {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: transparent;
+        padding: 0.35rem 0.55rem;
+        font: inherit;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        color: var(--muted);
+      }
+      .box-studio__filters button.is-on,
+      .box-studio__shape-row button.is-on,
+      .box-studio__item.is-on {
+        border-color: var(--ink);
+        color: var(--ink);
+      }
+      .box-studio__list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--line);
+      }
+      .box-studio__item {
+        appearance: none;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.5rem;
+        align-items: baseline;
+        text-align: left;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        padding: 0.7rem 0;
+        font: inherit;
+        cursor: pointer;
+        color: var(--muted);
+      }
+      .box-studio__item.is-on {
+        color: var(--ink);
+      }
+      .box-studio__item-label {
+        font-size: 0.88rem;
+      }
+      .box-studio__scalable {
+        font-size: 0.62rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .box-studio__scalable--high {
+        color: var(--accent);
+      }
+      .box-studio__shapes {
+        margin-top: 1.5rem;
+      }
+      .box-studio__shapes-label {
+        margin: 0 0 0.45rem;
+        font-size: 0.62rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .box-studio__shape-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+      }
+      .box-studio__shape-row button {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.15rem;
+      }
+      .box-studio__shape-row em {
+        font-style: normal;
+        font-size: 0.65rem;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--muted);
+      }
+      .box-studio__stage {
+        min-width: 0;
+      }
+      .box-studio__canvas-wrap {
+        position: relative;
+        width: 100%;
+        height: min(78vh, 720px);
+        background: #f4ece1;
+        overflow: hidden;
+      }
+      .box-studio__canvas {
+        width: 100% !important;
+        height: 100% !important;
+        display: block;
+        touch-action: none;
+      }
+      .box-studio__vignette {
+        display: none;
+      }
+      .box-studio__hint {
+        position: absolute;
+        left: 0.85rem;
+        bottom: 0.7rem;
+        margin: 0;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(40, 40, 40, 0.45);
+        pointer-events: none;
+      }
+      .box-studio__meta {
+        margin-top: 1rem;
+        max-width: 40rem;
+      }
+      .box-studio__meta h2 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 400;
+      }
+      .box-studio__meta p {
+        margin: 0.45rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.5;
+        color: #3a3a3a;
+      }
+      .box-studio__k {
+        display: inline-block;
+        min-width: 5.5rem;
+        font-size: 0.62rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .box-studio__file {
+        margin-top: 0.85rem !important;
+      }
+      .box-studio__file a {
+        font-size: 0.78rem;
+        letter-spacing: 0.04em;
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+      }
+    </style>
+  </head>
+  <body>
+    <BoxStudio3D client:only="react" />
+  </body>
+</html>

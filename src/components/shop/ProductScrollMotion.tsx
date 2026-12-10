@@ -7,6 +7,7 @@ import 'lenis/dist/lenis.css';
 import { catalogueAnchor } from '../../lib/catalogueAnchor';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 type Props = {
   scrollerSelector?: string;
@@ -129,6 +130,7 @@ export default function ProductScrollMotion({
               start: 'top top',
               end: () => `+=${Math.round(window.innerHeight * 1.25)}`,
               scrub: 0.9,
+              invalidateOnRefresh: true,
               onUpdate: (self) => {
                 triptych.classList.toggle('is-open', self.progress > 0.1);
                 triptych.classList.toggle('is-handoff', self.progress > 0.72);
@@ -144,11 +146,17 @@ export default function ProductScrollMotion({
             expand.to(side, { flexGrow: 0.08, flexBasis: '0%', opacity: 0, ease: 'none', duration: 0.45 }, 0.55);
           });
           if (track) {
-            const startH = Math.min(window.innerHeight * 0.68, 32.5 * 16);
+            const sticky = track.parentElement as HTMLElement;
+            const vh = () => sticky.clientHeight || window.innerHeight;
+            const startTop = () =>
+              discover ? Math.round(discover.offsetTop + discover.offsetHeight + 14) : Math.round(vh() * 0.2);
+            const bottomPad = () => Math.max(16, vh() * 0.025);
+            const startH = () => Math.max(220, Math.round(vh() - startTop() - bottomPad()));
+            const midH = () => Math.round(vh() * 0.86);
             expand.fromTo(
               track,
-              { height: startH, top: '52%', yPercent: -50, left: '0.85rem', right: '0.85rem' },
-              { height: () => Math.round(window.innerHeight * 0.86), top: '50%', yPercent: -50, left: '0.35rem', right: '0.35rem', ease: 'none', duration: 0.55 },
+              { height: startH, top: startTop, yPercent: 0, left: '0.85rem', right: '0.85rem' },
+              { height: midH, top: () => Math.round((vh() - midH()) / 2), yPercent: 0, left: '0.35rem', right: '0.35rem', ease: 'none', duration: 0.55 },
               0,
             );
             expand.to(

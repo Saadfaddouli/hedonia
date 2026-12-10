@@ -1,0 +1,131 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { brandEssay, ui } from '../i18n/copy';
+import type { Lang } from '../i18n/locale';
+import { formatMad } from '../lib/catalog';
+import {
+  HOUSE_BRANDS,
+  brandPath,
+  brandProducts,
+  breadcrumbJsonLd,
+  clip,
+  productPath,
+} from '../lib/seo';
+
+interface Props {
+  id: string;
+  lang: Lang;
+}
+
+const { id, lang } = Astro.props;
+const t = ui(lang);
+const brand = HOUSE_BRANDS.find((b) => b.id === id)!;
+const essay = brandEssay(id, lang);
+const products = brandProducts(id).sort(
+  (a, b) => (a.price_min_mad || 0) - (b.price_min_mad || 0) || a.name.localeCompare(b.name, 'fr'),
+);
+const house = lang === 'fr' ? 'Hédonia' : 'Hedonia';
+const title = `${brand.name} — ${essay?.title || ''} — ${house}`;
+const description = clip(`${brand.name}. ${essay?.paragraphs[0] || ''}`);
+const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
+const path = brandPath(id, lang);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={`https://hedonia.ma${path}`}
+  lang={lang}
+  path={brandPath(id, 'fr')}
+  jsonLd={[
+    breadcrumbJsonLd([
+      { name: t.catalogue, path: home },
+      { name: brand.name, path },
+    ]),
+  ]}
+>
+  <article class="page brand">
+    {essay?.kicker ? <p class="brand__kicker">{essay.kicker}</p> : null}
+    <h1>{brand.name}</h1>
+    {essay ? <h2 class="brand__title">{essay.title}</h2> : null}
+    {essay?.paragraphs.map((p) => <p class="brand__body">{p}</p>)}
+    {
+      products.length ? (
+        <ul class="brand__list">
+          {products.map((product) => (
+            <li>
+              <a href={productPath(product.id, lang)}>
+                {product.name}
+                {product.format ? ` · ${product.format}` : ''}
+              </a>
+              {product.price_min_mad != null ? <span>{formatMad(product.price_min_mad)}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null
+    }
+  </article>
+</BaseLayout>
+
+<style is:global>
+  html:has(.brand),
+  body:has(.brand) {
+    background: #fff;
+    background-image: none;
+  }
+
+  .brand__kicker {
+    margin: 0;
+    font-family: "Jost", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 0.72rem;
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .brand__title {
+    margin: 0 0 1.2rem;
+    font-family: "Cormorant Garamond", "Times New Roman", serif;
+    font-weight: 400;
+    font-style: italic;
+  }
+
+  .brand__body {
+    max-width: 38rem;
+  }
+
+  .brand__list {
+    list-style: none;
+    margin: 2rem 0 0;
+    padding: 0;
+  }
+
+  .brand__list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid rgba(20, 20, 20, 0.12);
+    font-family: "Cormorant Garamond", "Times New Roman", serif;
+    font-size: 1.15rem;
+    line-height: 1.35;
+  }
+
+  .brand__list li:last-child {
+    border-bottom: 1px solid rgba(20, 20, 20, 0.12);
+  }
+
+  .brand__list a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .brand__list span {
+    flex: none;
+    font-family: "Jost", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 0.78rem;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+</style>

@@ -24,6 +24,10 @@ Thumbs.db
 # netlify
 .netlify/
 
+# scratch agent / blender
+tmp/
+_tmp-*.json
+
 # catalogue scratch — garder le JSON produits
 data/*
 !data/catalogue-products.json

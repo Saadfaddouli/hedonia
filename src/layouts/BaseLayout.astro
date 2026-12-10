@@ -153,7 +153,9 @@ const supabaseOrigin = (() => {
     <link rel="preload" as="image" href={BRAND_ASSETS.logoPng} />
     <script is:inline>
       try {
+        /* p/fam = catalogue sous ouverture. brand = pages marques dans le front : pas de data-anchor. */
         if (/^#(p-|fam-)/.test(location.hash)) document.documentElement.dataset.anchor = '';
+        else if (/^#brand-/.test(location.hash)) delete document.documentElement.dataset.anchor;
       } catch (e) {}
     </script>
     <slot name="head" />

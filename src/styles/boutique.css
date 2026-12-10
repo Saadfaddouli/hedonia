@@ -154,6 +154,7 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   scrollbar-width: none;
   background: var(--paper);
 }
@@ -428,6 +429,36 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   isolation: isolate;
 }
 
+.front-spread__dismiss {
+  position: absolute;
+  top: clamp(0.55rem, 2vh, 1rem);
+  right: clamp(0.45rem, 1.5vw, 0.85rem);
+  z-index: 5;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #141414;
+  cursor: pointer;
+}
+
+.front-spread__dismiss-mark {
+  width: 1.55rem;
+  height: 1.55rem;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.front-spread__dismiss:hover {
+  color: #b31f24;
+}
+
 /*
  * Hero = planche catalogue.
  * Couverture = objet. Filet vertical. Extrait texte. Air autour = luxe.
@@ -559,6 +590,7 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
 }
 
 .open-essay {
+
   width: min(100%, 34rem);
   margin: 0 auto;
   display: flex;
@@ -2051,11 +2083,11 @@ a.product__size {
     position: absolute;
     left: 0.85rem;
     right: 0.85rem;
-    top: 52%;
-    transform: translateY(-50%);
+    top: calc(var(--chrome-h, 5.95rem) + 3.4rem);
+    bottom: max(1rem, 2.5dvh);
     gap: 0.4rem;
     width: auto;
-    height: min(68dvh, 32.5rem);
+    height: auto;
     max-height: none;
     margin: 0;
     align-self: stretch;
