@@ -823,17 +823,17 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               {party === 'company' ? (
                 <>
                   <label className="order__field">
-                    <span>{t.fieldCompany}</span>
-                    <input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" />
+                    <span className="sr-only">{t.fieldCompany}</span>
+                    <input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" placeholder={t.fieldCompany} />
                   </label>
                   <label className={`order__field${iceSoftInvalid ? ' is-invalid' : ''}`}>
-                    <span>{t.fieldIce}</span>
+                    <span className="sr-only">{t.fieldIce}</span>
                     <input
                       value={ice}
                       inputMode="numeric"
                       maxLength={ICE_DIGITS + 4}
                       onChange={(e) => setIce(onlyDigits(e.target.value).slice(0, ICE_DIGITS))}
-                      placeholder={`${ICE_DIGITS} chiffres`}
+                      placeholder={`${t.fieldIce} · ${ICE_DIGITS} chiffres`}
                     />
                     {iceSoftInvalid ? <em className="order__field-hint">{t.needIceFormat}</em> : null}
                   </label>
@@ -841,12 +841,17 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               ) : null}
 
               <label className="order__field">
-                <span>{party === 'company' ? t.orderContact : t.fieldName}</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+                <span className="sr-only">{party === 'company' ? t.orderContact : t.fieldName}</span>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  placeholder={party === 'company' ? t.orderContact : t.fieldName}
+                />
               </label>
 
               <label className="order__field">
-                <span>{t.fieldPhone}</span>
+                <span className="sr-only">{t.fieldPhone}</span>
                 <PhoneInput
                   international
                   defaultCountry="MA"
@@ -859,7 +864,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
 
               {needsPlace ? (
                 <div className="order__field order__field--addr">
-                  <span>{t.fieldAddress}</span>
+                  <span className="sr-only">{t.fieldAddress}</span>
                   <div className="order__addr-row">
                     <input
                       value={address}
@@ -868,7 +873,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                         setGeo(null);
                       }}
                       autoComplete="street-address"
-                      placeholder="Casablanca"
+                      placeholder={t.fieldAddress}
                     />
                     <button
                       type="button"
@@ -920,7 +925,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
 
               {party === 'person' ? (
                 <label className="order__field order__field--message">
-                  <span>{t.fieldMessage}</span>
+                  <span className="sr-only">{t.fieldMessage}</span>
                   <textarea
                     value={cardMessage}
                     onChange={(e) => setCardMessage(e.target.value)}
