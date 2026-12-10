@@ -47,6 +47,14 @@ if (existsSync(CATALOGUE)) {
   console.log('slim-dist: dist/catalogue already absent');
 }
 
+// Mockups GLB de travail : jamais chargés par le studio (pièces = dist/3d/pieces).
+const MOCKUPS = join(DIST, '3d', 'chocolate-boxes');
+if (existsSync(MOCKUPS)) {
+  const mk = folderStats(MOCKUPS);
+  rmSync(MOCKUPS, { recursive: true, force: true });
+  console.log(`slim-dist: removed dist/3d/chocolate-boxes (${mk.files} files, ${(mk.bytes / 1e6).toFixed(1)} MB)`);
+}
+
 const after = folderStats(DIST);
 console.log(
   `slim-dist: dist now ${after.files} files / ${(after.bytes / 1e6).toFixed(1)} MB (was ${before.files} / ${(before.bytes / 1e6).toFixed(1)} MB)`,

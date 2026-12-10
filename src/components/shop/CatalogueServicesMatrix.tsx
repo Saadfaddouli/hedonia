@@ -2,30 +2,7 @@ import { useCallback, useState } from 'react';
 import { catalogueServices } from '../../i18n/copy';
 import type { Lang } from '../../i18n/locale';
 import { ENTREPRISE } from '../../lib/entity';
-import { mediaUrl } from '../../lib/media';
-
-const PANEL_SHOTS = [
-  {
-    src: mediaUrl('/images/maison/hedonia-epicerie-fine-vitrine-fetes-casablanca.jpg'),
-    alt: 'Vitrine Hédonia, Casablanca',
-  },
-  {
-    src: mediaUrl('/images/maison/hedonia-epicerie-fine-comptoir-valrhona-casablanca.jpg'),
-    alt: 'Comptoir Valrhona, Hédonia',
-  },
-  {
-    src: mediaUrl('/images/maison/hedonia-epicerie-fine-devanture-casablanca.jpg'),
-    alt: 'Devanture Hédonia Épicerie Fine',
-  },
-  {
-    src: mediaUrl('/images/maison/hedonia-epicerie-fine-comptoir-casablanca.jpg'),
-    alt: 'Comptoir Hédonia, Casablanca',
-  },
-  {
-    src: mediaUrl('/images/maison/hedonia-epicerie-fine-devanture-casablanca.jpg'),
-    alt: 'Hédonia, Département Entreprise',
-  },
-] as const;
+import { PartnerLink } from './PartnerAccess';
 
 type IconName = 'gift' | 'thermo' | 'truck' | 'bag' | 'pin';
 
@@ -128,23 +105,6 @@ export default function CatalogueServicesMatrix({ lang = 'fr' }: { lang?: Lang }
         </div>
 
         <div className="svc-matrix__grid">
-          <div className="svc-matrix__media" aria-live="polite">
-            <div className="svc-matrix__frame">
-              {PANEL_SHOTS.map((shot, i) => (
-                <img
-                  key={`${shot.src}-${i}`}
-                  src={shot.src}
-                  alt={shot.alt}
-                  className={i === openIndex ? 'is-on' : ''}
-                  width={500}
-                  height={667}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  decoding="async"
-                />
-              ))}
-            </div>
-          </div>
-
           <div className="svc-matrix__accordion">
             {copy.panels.map((panel, index) => {
               const expanded = index === openIndex;
@@ -236,6 +196,15 @@ export default function CatalogueServicesMatrix({ lang = 'fr' }: { lang?: Lang }
                             ))}
                           </ul>
                         )}
+                        {panel.studio ? (
+                          <PartnerLink className="svc-matrix__studio" href="/studio-3d" lang={lang}>
+                            <svg viewBox="0 0 20 20" aria-hidden="true">
+                              <path d="M3 7.5 10 4l7 3.5v6L10 17l-7-3.5z M3 7.5 10 11l7-3.5 M10 11v6" />
+                              <path d="M14.5 1.5v3 M13 3h3" />
+                            </svg>
+                            {panel.studio}
+                          </PartnerLink>
+                        ) : null}
                       </div>
                     </div>
                   </div>

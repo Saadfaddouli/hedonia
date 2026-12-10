@@ -23,6 +23,8 @@ export type ImageVariantSet = {
   jpg: string;
   /** Original (souvent PNG) — zoom / fullscreen. */
   master: string;
+  /** WebP pleine résolution, loupe desktop uniquement (Storage seul, pas dans le repo). */
+  zoom: string;
   /** Fallback <img> léger (JPG). */
   display: string;
 };
@@ -40,7 +42,7 @@ export type HedoniaProduct = {
   page_image: string | null;
   product_image?: string | null;
   gallery?: string[] | null;
-  image_variants?: Omit<ImageVariantSet, 'master' | 'display'> | null;
+  image_variants?: Omit<ImageVariantSet, 'master' | 'display' | 'zoom'> | null;
   price_min_mad: number | null;
   price_max_mad: number | null;
   badges?: ProductBadge[] | null;
@@ -226,6 +228,7 @@ export function imageVariants(
     webp: known?.webp || `${bare}.webp`,
     jpg,
     master: src,
+    zoom: `${bare}-zoom.webp`,
     display: jpg,
   };
 }

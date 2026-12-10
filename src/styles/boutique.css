@@ -2391,39 +2391,9 @@ a.product__size {
 
 .svc-matrix__grid {
   display: grid;
-  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: clamp(2.25rem, 3.5vw, 3.5rem);
-}
-
-.svc-matrix__media {
-  min-width: 0;
-}
-
-.svc-matrix__frame {
-  position: relative;
-  aspect-ratio: 500 / 667;
-  width: 100%;
-  max-width: 500px;
-  overflow: hidden;
-  background: var(--paper-plate);
-}
-
-.svc-matrix__frame img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.55s var(--ease-out);
-  pointer-events: none;
-}
-
-.svc-matrix__frame img.is-on {
-  opacity: 1;
-  z-index: 1;
-  pointer-events: auto;
 }
 
 .svc-matrix__accordion {
@@ -2573,6 +2543,36 @@ a.product__size {
   opacity: 0.75;
 }
 
+.svc-matrix__studio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 1.4rem 0 0 3rem;
+  padding-bottom: 0.2rem;
+  font-family: var(--font-sans, "Jost", sans-serif);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: #1a1817;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(26, 24, 23, 0.25);
+  transition: color 0.25s, border-color 0.25s;
+}
+
+.svc-matrix__studio:hover {
+  color: var(--red);
+  border-bottom-color: currentColor;
+}
+
+.svc-matrix__studio svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 .svc-matrix__list--contact {
   border-left-color: rgba(179, 31, 36, 0.35);
 }
@@ -2601,11 +2601,6 @@ a.product__size {
     gap: 2.25rem;
   }
 
-  .svc-matrix__frame {
-    max-width: none;
-    aspect-ratio: 4 / 5;
-  }
-
   .svc-matrix__item-title {
     font-size: clamp(1.05rem, 4.2vw, 1.25rem);
   }
@@ -2617,10 +2612,13 @@ a.product__size {
   .svc-matrix__list {
     padding-left: 1.75rem;
   }
+
+  .svc-matrix__studio {
+    margin-left: 1.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .svc-matrix__frame img,
   .svc-matrix__panel,
   .svc-matrix__toggle-v,
   .svc-matrix__icon,

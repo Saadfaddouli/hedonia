@@ -71,6 +71,23 @@ export async function submitOrder(draft: OrderDraft): Promise<OrderReceipt> {
   return data as OrderReceipt;
 }
 
+export type ParcelQuote = { weight_g: number; fee_mad: number; pending: boolean };
+
+/** Même calcul que submit_order (hedonia.quote_parcel) pour afficher les frais avant envoi. */
+export async function quoteParcel(lines: CartLine[]): Promise<ParcelQuote | null> {
+  if (!supabase || !lines.length) return null;
+  const { data, error } = await supabase.rpc('quote_parcel', {
+    items: lines.map((l) => ({
+      product_id: l.productId,
+      price_level_id: l.priceLevelId,
+      price_level: l.priceLevel,
+      quantity: l.quantity,
+    })),
+  });
+  if (error || !data || typeof data !== 'object') return null;
+  return data as ParcelQuote;
+}
+
 /** Upload bon de commande → storage hedonia-orders/po/{sessionId}-… */
 export async function uploadPurchaseOrder(sessionId: string, file: File): Promise<string> {
   if (!supabase) throw new Error('Connexion absente');

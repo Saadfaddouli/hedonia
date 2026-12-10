@@ -28,8 +28,9 @@ export async function syncCartToSupabase(sessionId: string, lines: CartLine[]): 
       metadata: {
         collection: l.collection,
         ref: l.ref,
-        page_image: l.pageImage,
+        page_image: l.pageImage?.startsWith('data:') ? null : l.pageImage,
         price_level: l.priceLevel,
+        ...(l.group ? { group: l.group, custom: l.custom ?? null } : {}),
       },
     }));
 

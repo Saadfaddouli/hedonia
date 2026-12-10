@@ -6,6 +6,7 @@ import { topbarCopy, ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
 import { HOUSE_BRANDS, brandPath } from '../../lib/brands';
 import { clubOfferLive, readClubJoined } from '../../lib/loyalty';
+import { policyLinks } from '../../lib/policies';
 import type { SearchItem } from '../../lib/searchIndex';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
 import CartDrawer from './CartDrawer';
@@ -157,6 +158,13 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
                   <div className="site-topbar__group">
                     <a href={houseHref}>{bar.helpHouse}</a>
                     <a href="tel:+212522208496">{bar.helpPhone}</a>
+                  </div>
+                  <div className="site-topbar__group">
+                    {policyLinks(lang).map((p) => (
+                      <a key={p.id} href={localePath(lang, p.path)}>
+                        {p.nav}
+                      </a>
+                    ))}
                   </div>
                   <div className="site-topbar__fx" role="group" aria-label={bar.currency}>
                     <span className="site-topbar__fx-label">{bar.currency}</span>

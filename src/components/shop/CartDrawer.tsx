@@ -111,12 +111,16 @@ export default function CartDrawer({ lang = 'fr' }: { lang?: Lang }) {
                       <button
                         type="button"
                         onClick={() => setLineQuantity(line.lineId, line.quantity - 1)}
-                        disabled={line.quantity <= 1}
+                        disabled={line.quantity <= (line.minQty ?? 1)}
                       >
                         −
                       </button>
                       <span>{line.quantity}</span>
-                      <button type="button" onClick={() => setLineQuantity(line.lineId, line.quantity + 1)}>
+                      <button
+                        type="button"
+                        onClick={() => setLineQuantity(line.lineId, line.quantity + 1)}
+                        disabled={line.quantity >= (line.maxQty ?? 99)}
+                      >
                         +
                       </button>
                     </label>

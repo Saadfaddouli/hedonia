@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { HedoniaProduct, PricePackage } from '../lib/catalog';
 import { packageLabel } from '../lib/catalog';
 import { mediaUrl } from '../lib/media';
+import { customUnit } from '../lib/studioBoxes';
 
 export type CartLine = {
   lineId: string;
@@ -16,7 +17,21 @@ export type CartLine = {
   collection: string;
   pageImage: string | null;
   ref: string;
+  /** Lignes studio : bornes de quantité + groupe (coffret ↔ frais uniques). */
+  minQty?: number;
+  maxQty?: number;
+  group?: string;
+  custom?: Record<string, unknown>;
 };
+
+const clampQty = (l: Pick<CartLine, 'minQty' | 'maxQty'>, q: number) => Math.max(l.minQty ?? 1, Math.min(l.maxQty ?? 99, Math.floor(q)));
+
+/** Coffret studio : remise dégressive recalculée à chaque changement de quantité. */
+function withQty(l: CartLine, q: number): CartLine {
+  const quantity = clampQty(l, q);
+  const pr = l.custom?.pricing as { box: number; perBox: number } | undefined;
+  return pr ? { ...l, quantity, unitPriceMad: customUnit(pr.box, pr.perBox, quantity) } : { ...l, quantity };
+}
 
 type CartState = {
   sessionId: string | null;
@@ -36,6 +51,8 @@ type CartState = {
     quantity?: number,
     options?: { openCart?: boolean },
   ) => void;
+  /** Ajoute des lignes non fusionnables (coffret personnalisé + frais). */
+  addCustom: (lines: Omit<CartLine, 'lineId'>[]) => void;
   scheduleSync: () => void;
 };
 
@@ -74,15 +91,21 @@ export const useCartStore = create<CartState>()(
       },
 
       removeLine: (lineId) => {
-        set({ lines: get().lines.filter((l) => l.lineId !== lineId) });
+        const group = get().lines.find((l) => l.lineId === lineId)?.group;
+        set({ lines: get().lines.filter((l) => l.lineId !== lineId && !(group && l.group === group)) });
         get().scheduleSync();
       },
 
       setLineQuantity: (lineId, quantity) => {
-        const q = Math.max(1, Math.min(99, Math.floor(quantity)));
         set({
-          lines: get().lines.map((l) => (l.lineId === lineId ? { ...l, quantity: q } : l)),
+          lines: get().lines.map((l) => (l.lineId === lineId ? withQty(l, quantity) : l)),
         });
+        get().scheduleSync();
+      },
+
+      addCustom: (added) => {
+        get().ensureSession();
+        set({ lines: [...get().lines, ...added.map((l) => withQty({ ...l, lineId: newId() }, l.quantity))] });
         get().scheduleSync();
       },
 
@@ -92,6 +115,7 @@ export const useCartStore = create<CartState>()(
         const lines = [...get().lines];
         const idx = lines.findIndex(
           (l) =>
+            !l.group &&
             l.productId === product.id &&
             l.priceLevel === pkg.price_level &&
             l.unitPriceMad === pkg.price_mad,

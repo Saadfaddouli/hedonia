@@ -43,3 +43,6 @@ public/catalogue/sheets/
 public/catalogue/hedonia-catalogue-2027-full.pdf
 public/catalogue/cream-bg.jpg
 public/catalogue/motif-bg.png
+
+# smoke build local
+.smoke-dist/

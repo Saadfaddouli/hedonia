@@ -3,6 +3,7 @@ import { plateFor, ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
 import { PDF_FAMILY_ORDER } from '../../lib/catalog';
 import { collectionPath } from '../../lib/seo';
+import { policyLinks } from '../../lib/policies';
 
 interface Props {
   lang: Lang;
@@ -27,6 +28,7 @@ const brandLine =
     <li><a href={home}>{t.catalogue}</a></li>
     <li><a href={localePath(lang, '/idees-cadeaux')}>{t.gift}</a></li>
     <li><a href={localePath(lang, '/maison')}>{t.house}</a></li>
+    {policyLinks(lang).map((p) => <li><a href={localePath(lang, p.path)}>{p.title}</a></li>)}
     {
       PDF_FAMILY_ORDER.map((id) => (
         <li>

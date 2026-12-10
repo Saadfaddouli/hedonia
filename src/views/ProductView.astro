@@ -10,6 +10,7 @@ import { localePath, type Lang } from '../i18n/locale';
 import { imageVariants, pricePhrase, productShots } from '../lib/catalog';
 import type { HedoniaProduct } from '../lib/catalog';
 import { personalizeLayout } from '../lib/personalize';
+import { studioBoxFor } from '../lib/studioBoxes';
 import {
   breadcrumbJsonLd,
   clip,
@@ -48,6 +49,14 @@ const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
 const path = productPath(product.id, lang);
 const canonical = `https://hedonia.ma${path}`;
 const perso = personalizeLayout(product.id);
+const studioBox = studioBoxFor(product.id);
+const studioCta = lang === 'en' ? 'Personalise your box' : lang === 'es' ? 'Personalizar su caja' : 'Personnaliser votre coffret';
+const shareLabels =
+  lang === 'en'
+    ? { wa: 'WhatsApp', fb: 'Share', x: 'Tweet', pin: 'Pin it' }
+    : lang === 'es'
+      ? { wa: 'WhatsApp', fb: 'Compartir', x: 'Tuitear', pin: 'Pinear' }
+      : { wa: 'WhatsApp', fb: 'Partager', x: 'Tweeter', pin: 'Épingler' };
 const low = product.price_min_mad;
 const heroSrc = product.product_image || product.page_image || '';
 const heroV = heroSrc ? imageVariants(heroSrc, product.image_variants) : null;
@@ -60,6 +69,23 @@ const preloadType = heroV?.avif
     : heroV?.display
       ? 'image/jpeg'
       : undefined;
+const shareUrl = encodeURIComponent(canonical);
+const shareText = encodeURIComponent(`${product.name} — ${brand}`);
+const shareMedia = encodeURIComponent(new URL(ogImage, 'https://hedonia.ma').href);
+const shares = [
+  {
+    key: 'wa',
+    label: shareLabels.wa,
+    href: `https://wa.me/?text=${encodeURIComponent(`${product.name} — ${brand}\n${canonical}`)}`,
+  },
+  { key: 'fb', label: shareLabels.fb, href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}` },
+  { key: 'x', label: shareLabels.x, href: `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}` },
+  {
+    key: 'pin',
+    label: shareLabels.pin,
+    href: `https://www.pinterest.com/pin/create/button/?url=${shareUrl}&media=${shareMedia}&description=${shareText}`,
+  },
+];
 ---
 
 <BaseLayout
@@ -67,6 +93,7 @@ const preloadType = heroV?.avif
   description={description}
   canonical={canonical}
   ogImage={ogImage}
+  ogImageAlt={imageAlt(product.name, nav, lang)}
   ogType="product"
   lang={lang}
   path={productPath(product.id, 'fr')}
@@ -81,7 +108,6 @@ const preloadType = heroV?.avif
 >
   {low != null ? <meta slot="head" property="product:price:amount" content={String(low)} /> : null}
   {low != null ? <meta slot="head" property="product:price:currency" content="MAD" /> : null}
-  <meta slot="head" property="og:image:alt" content={imageAlt(product.name, nav, lang)} />
   <link
     slot="head"
     rel="preload"
@@ -121,7 +147,7 @@ const preloadType = heroV?.avif
           ) : null
         }
 
-        <ProductBuyBox client:load product={product} lang={lang} />
+        <ProductBuyBox client:load product={product} lang={lang} studio={studioBox ? { box: studioBox, label: studioCta } : undefined} />
         {
           perso ? (
             <PersonalizeStudio
@@ -133,6 +159,25 @@ const preloadType = heroV?.avif
             />
           ) : null
         }
+
+        <ul class="pdp__share">
+          {shares.map((s) => (
+            <li>
+              <a href={s.href} target="_blank" rel="noopener noreferrer">
+                {s.key === 'wa' ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.17-3.49-8.41" /></svg>
+                ) : s.key === 'fb' ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.6V21z" /></svg>
+                ) : s.key === 'x' ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3l-6.6 7.6L22 21h-6.1l-4.8-6.2L5.6 21h-3l7.1-8.1L2.3 3h6.2l4.3 5.7zm-1 16.2h1.7L7.3 4.7H5.5z" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.2-5s-.3-.6-.3-1.5c0-1.4.8-2.5 1.8-2.5.9 0 1.3.6 1.3 1.4 0 .9-.5 2.2-.8 3.4-.2 1 .5 1.9 1.6 1.9 1.9 0 3.3-2 3.3-4.9 0-2.6-1.8-4.4-4.5-4.4-3 0-4.8 2.3-4.8 4.6 0 .9.4 1.9.8 2.4l.1.4-.3 1.2c0 .2-.2.3-.4.2-1.3-.6-2.2-2.6-2.2-4.2 0-3.4 2.5-6.6 7.2-6.6 3.8 0 6.7 2.7 6.7 6.3 0 3.8-2.4 6.8-5.7 6.8-1.1 0-2.2-.6-2.5-1.3l-.7 2.6c-.2 1-.9 2.2-1.4 2.9A10 10 0 1 0 12 2" /></svg>
+                )}
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
 

@@ -5,11 +5,14 @@ import { cartTotalMad, useCartStore, type CartLine } from '../../store/cartStore
 import { useCheckoutMoney } from '../../store/currencyStore';
 import { ENTITY, LEGAL } from '../../lib/entity';
 import { ui } from '../../i18n/copy';
+import Socials from './Socials';
 import { localePath, type Lang } from '../../i18n/locale';
 import {
+  quoteParcel,
   submitOrder,
   uploadPurchaseOrder,
   type Fulfillment,
+  type ParcelQuote,
   type Party,
   type PaymentMethod,
 } from '../../lib/submitOrder';
@@ -22,6 +25,7 @@ import {
 } from '../../lib/loyalty';
 
 const TVA_RATE = 0.2;
+const PARCEL_FEE_MAD = 50;
 /** ICE Maroc : 15 chiffres. */
 const ICE_DIGITS = 15;
 
@@ -37,6 +41,8 @@ type ReceiptView = {
   party: Party;
   quoteRef: string;
   paymentMethod: PaymentMethod;
+  deliveryFee: number;
+  deliveryPending: boolean;
 };
 
 type GeoSpot = {
@@ -155,6 +161,8 @@ function QuoteSheet({
   party,
   quoteRef,
   paymentMethod,
+  deliveryFee,
+  deliveryPending,
   moneyMad,
   moneyTarget,
   fxForeign,
@@ -178,6 +186,8 @@ function QuoteSheet({
   party: Party;
   quoteRef: string;
   paymentMethod: PaymentMethod;
+  deliveryFee: number;
+  deliveryPending: boolean;
   moneyMad: (n: number) => string;
   moneyTarget: (n: number) => string;
   fxForeign: boolean;
@@ -279,11 +289,21 @@ function QuoteSheet({
                   <span>{line.quantity}</span>
                 ) : (
                   <div className="quote-a4__qty">
-                    <button type="button" aria-label="−" onClick={() => onQty(line.lineId, line.quantity - 1)}>
+                    <button
+                      type="button"
+                      aria-label="−"
+                      disabled={line.quantity <= (line.minQty ?? 1)}
+                      onClick={() => onQty(line.lineId, line.quantity - 1)}
+                    >
                       −
                     </button>
                     <span>{line.quantity}</span>
-                    <button type="button" aria-label="+" onClick={() => onQty(line.lineId, line.quantity + 1)}>
+                    <button
+                      type="button"
+                      aria-label="+"
+                      disabled={line.quantity >= (line.maxQty ?? 99)}
+                      onClick={() => onQty(line.lineId, line.quantity + 1)}
+                    >
                       +
                     </button>
                     <button
@@ -304,6 +324,14 @@ function QuoteSheet({
       </table>
 
       <div className="quote-a4__sums">
+        {deliveryFee > 0 ? (
+          <p>
+            <span>{t.parcelFee}</span>
+            <strong>
+              {deliveryPending ? t.parcelFrom.replace('{amount}', moneyMad(deliveryFee)) : moneyMad(deliveryFee)}
+            </strong>
+          </p>
+        ) : null}
         <p>
           <span>{t.amountHt}</span>
           <strong>{moneyMad(ht)}</strong>
@@ -418,7 +446,29 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     return unsub;
   }, [setOpen]);
 
-  const total = cartTotalMad(lines);
+  const [parcel, setParcel] = useState<ParcelQuote | null>(null);
+
+  useEffect(() => {
+    if (fulfillment !== 'parcel' || !lines.length) {
+      setParcel(null);
+      return;
+    }
+    let alive = true;
+    const id = window.setTimeout(() => {
+      void quoteParcel(lines).then((q) => {
+        if (alive) setParcel(q);
+      });
+    }, 250);
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [fulfillment, lines]);
+
+  const subtotal = cartTotalMad(lines);
+  const deliveryFee = fulfillment === 'parcel' ? (parcel?.fee_mad ?? PARCEL_FEE_MAD) : 0;
+  const deliveryPending = fulfillment === 'parcel' && Boolean(parcel?.pending);
+  const total = subtotal + deliveryFee;
   const needsPlace = fulfillment !== 'pickup';
   const tel = phone?.trim() || '';
   const canPdf = name.trim().length >= 2 && Boolean(tel) && isValidPhoneNumber(tel);
@@ -585,6 +635,8 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
         party,
         quoteRef,
         paymentMethod,
+        deliveryFee: Number(result.delivery_fee_mad ?? deliveryFee) || 0,
+        deliveryPending: Boolean(result.fee_pending),
       });
       setClubDone(readClubJoined());
       clear();
@@ -656,6 +708,8 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               party={receipt.party}
               quoteRef={receipt.quoteRef}
               paymentMethod={receipt.paymentMethod}
+              deliveryFee={receipt.deliveryFee}
+              deliveryPending={receipt.deliveryPending}
               moneyMad={checkoutMoney.mad}
               moneyTarget={checkoutMoney.target}
               fxForeign={checkoutMoney.foreign}
@@ -778,6 +832,8 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               party={party}
               quoteRef={quoteRef}
               paymentMethod={paymentMethod}
+              deliveryFee={deliveryFee}
+              deliveryPending={deliveryPending}
               moneyMad={checkoutMoney.mad}
               moneyTarget={checkoutMoney.target}
               fxForeign={checkoutMoney.foreign}
@@ -1041,37 +1097,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
         </div>
 
         <footer className="order__desk-foot">
-          <ul className="socials" aria-label="Réseaux sociaux">
-            <li>
-              <a href={ENTITY.sameAs[1]} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M14 9h3V6h-3c-1.7 0-3 1.3-3 3v2H9v3h2v7h3v-7h2.2l.8-3H14V9z" />
-                </svg>
-              </a>
-            </li>
-            <li>
-              <a
-                className="socials__ig"
-                href={ENTITY.sameAs[0]}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-              >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.6" />
-                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.6" />
-                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
-                </svg>
-              </a>
-            </li>
-            <li>
-              <a href={ENTITY.sameAs[2]} target="_blank" rel="noopener noreferrer" aria-label="Threads">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z" />
-                </svg>
-              </a>
-            </li>
-          </ul>
+          <Socials />
         </footer>
       </div>
     </div>

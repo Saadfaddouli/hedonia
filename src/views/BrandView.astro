@@ -6,6 +6,7 @@ import type { Lang } from '../i18n/locale';
 import { mediaUrl } from '../lib/media';
 import { sheetImage } from '../lib/sheets';
 import { HOUSE_BRANDS, brandPath, breadcrumbJsonLd, clip } from '../lib/seo';
+import { brandSiteUrl } from '../lib/brands';
 
 interface Props {
   id: string;
@@ -23,6 +24,8 @@ const title = `${brand.name} — ${essay.title} — ${house}`;
 const description = clip(`${brand.name}. ${essay.paragraphs[0]}`);
 const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
 const path = brandPath(id, lang);
+const site = 'site' in brand ? brand.site : undefined;
+const siteHost = site ? new URL(site).hostname.replace(/^www\./, '') : '';
 ---
 
 <BaseLayout
@@ -61,6 +64,19 @@ const path = brandPath(id, lang);
       </div>
       <div class="front-spread__copy">
         <OpeningEssay essay={essay} />
+        {site && (
+          <a
+            class="brand-site"
+            href={brandSiteUrl(site, id, lang)}
+            target="_blank"
+            rel="noopener external"
+            title={`${brand.name} — ${siteHost}`}
+            data-track="brand-site"
+            data-brand={id}
+          >
+            {t.brandSite} {siteHost}
+          </a>
+        )}
       </div>
     </section>
   </main>
@@ -109,6 +125,32 @@ const path = brandPath(id, lang);
   .brand-page .front-spread__copy {
     align-self: center;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .brand-site {
+    margin-top: 2rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid currentColor;
+    font-family: var(--font-sans, "Jost", sans-serif);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+    transition: opacity 0.3s var(--ease-out);
+  }
+
+  .brand-site:hover {
+    opacity: 0.55;
+  }
+
+  .brand-site:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 0.4rem;
   }
 
   @media (max-width: 900px) {

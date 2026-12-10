@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ui } from '../i18n/copy';
+import { localePath, type Lang } from '../i18n/locale';
+import { ORG_ID, SITE } from '../lib/entity';
+import { POLICY_UPDATED, policy, policyLinks, type PolicyId } from '../lib/policies';
+import { breadcrumbJsonLd, clip } from '../lib/seo';
+
+interface Props {
+  lang: Lang;
+  id: PolicyId;
+}
+
+const { lang, id } = Astro.props;
+const t = ui(lang);
+const doc = policy(id, lang);
+const home = localePath(lang, '/');
+const href = localePath(lang, doc.path);
+const url = `${SITE}${href}`;
+const others = policyLinks(lang).filter((p) => p.id !== id);
+const updatedLabel = lang === 'en' ? 'Updated' : lang === 'es' ? 'Actualizado' : 'Mise à jour';
+const updated = new Date(POLICY_UPDATED).toLocaleDateString(
+  lang === 'en' ? 'en-GB' : lang === 'es' ? 'es-ES' : 'fr-FR',
+  { day: 'numeric', month: 'long', year: 'numeric' },
+);
+---
+
+<BaseLayout
+  title={doc.metaTitle}
+  description={clip(doc.description, 170)}
+  canonical={url}
+  lang={lang}
+  path={doc.path}
+  jsonLd={[
+    breadcrumbJsonLd([
+      { name: t.catalogue, path: home },
+      { name: doc.title, path: href },
+    ]),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': `${url}#webpage`,
+      url,
+      name: doc.title,
+      description: doc.description,
+      inLanguage: lang === 'fr' ? 'fr-MA' : lang,
+      dateModified: POLICY_UPDATED,
+      publisher: { '@id': ORG_ID },
+    },
+  ]}
+>
+  <main class="policy">
+    <h1 class="policy__title">{doc.title}</h1>
+    <p class="policy__lead">{doc.lead}</p>
+    {doc.sections.map((s) => (
+      <section class="policy__block">
+        <h2>{s.h}</h2>
+        {s.p.map((line) => (
+          <p>
+            {line.split(/(\S+@\S+\.com|\+212[\d ]+\d)/).map((part) =>
+              /@/.test(part) ? (
+                <a href={`mailto:${part}`}>{part}</a>
+              ) : /^\+212/.test(part) ? (
+                <a href={`tel:${part.replace(/\s/g, '')}`}>{part}</a>
+              ) : (
+                part
+              ),
+            )}
+          </p>
+        ))}
+      </section>
+    ))}
+    <p class="policy__meta">
+      {updatedLabel} · <time datetime={POLICY_UPDATED}>{updated}</time>
+    </p>
+    <nav class="policy__more" aria-label={doc.nav}>
+      {others.map((o) => <a href={localePath(lang, o.path)}>{o.title}</a>)}
+    </nav>
+  </main>
+</BaseLayout>
+
+<style is:global>
+  html:has(.policy),
+  body:has(.policy) {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+  }
+</style>

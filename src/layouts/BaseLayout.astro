@@ -15,6 +15,7 @@ interface Props {
   description: string;
   canonical?: string;
   ogImage?: string;
+  ogImageAlt?: string;
   ogType?: string;
   jsonLd?: unknown[];
   lang?: Lang;
@@ -27,6 +28,7 @@ const {
   description,
   canonical = 'https://hedonia.ma',
   ogImage = BRAND_ASSETS.ogDefault,
+  ogImageAlt,
   ogType = 'website',
   jsonLd: extraJsonLd = [],
   lang = 'fr',
@@ -51,11 +53,12 @@ const brandName =
       ? 'Hedonia Ultramarinos Finos'
       : 'Hédonia Épicerie Fine';
 const ogAlt =
-  lang === 'en'
+  ogImageAlt ||
+  (lang === 'en'
     ? 'Hedonia Fine Grocery — Casablanca'
     : lang === 'es'
       ? 'Hedonia Ultramarinos Finos — Casablanca'
-      : 'Hédonia Épicerie Fine — Casablanca';
+      : 'Hédonia Épicerie Fine — Casablanca');
 const homeHref = localeHome(lang);
 const robotsIndex =
   'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';

@@ -28,6 +28,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   const [lensOn, setLensOn] = useState(false);
   const [tracking, setTracking] = useState(false);
   const [fullReady, setFullReady] = useState(false);
+  const [fullSrc, setFullSrc] = useState<string | null>(null);
   const [desktopLens, setDesktopLens] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const imgWrapRef = useRef<HTMLDivElement>(null);
@@ -38,7 +39,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   const v = current ? imageVariants(current) : null;
   const zoomLabel = t.close;
   const openLabel = t.zoom;
-  const useFull = Boolean(v && (lensOn || zoom) && fullReady && desktopLens);
+  const useFull = Boolean(v && (lensOn || zoom) && fullReady && fullSrc && desktopLens);
 
   useEffect(() => {
     const sync = () => {
@@ -72,19 +73,30 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
     };
   }, []);
 
-  /* Précharge le master HQ dès que la vue active change (zoom net). */
+  /* Précharge la variante zoom (fallback master) dès que la vue active change. */
   useEffect(() => {
-    if (!v?.master) {
-      setFullReady(false);
-      return;
-    }
     setFullReady(false);
-    const img = new Image();
-    img.decoding = 'async';
-    img.onload = () => setFullReady(true);
-    img.onerror = () => setFullReady(false);
-    img.src = v.master;
-  }, [v?.master]);
+    setFullSrc(null);
+    if (!desktopLens || !v?.master) return;
+    let alive = true;
+    const load = (src: string, next?: string) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        if (!alive) return;
+        setFullSrc(src);
+        setFullReady(true);
+      };
+      img.onerror = () => {
+        if (alive && next) load(next);
+      };
+      img.src = src;
+    };
+    load(v.zoom, v.master);
+    return () => {
+      alive = false;
+    };
+  }, [v?.zoom, v?.master, desktopLens]);
 
   useEffect(() => {
     if (!zoom) return;
@@ -155,7 +167,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
               <div ref={imgWrapRef} className="pdp__stage-zoom">
                 {useFull ? (
                   <img
-                    src={v.master}
+                    src={fullSrc ?? v.master}
                     alt={alt}
                     width={2000}
                     height={2000}
