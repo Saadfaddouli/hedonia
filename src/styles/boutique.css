@@ -1542,6 +1542,13 @@ a.product__size {
   color: var(--ink);
 }
 
+.product__head,
+.product__level,
+.product__price,
+.product__meta {
+  cursor: pointer;
+}
+
 .product__level:hover span:nth-child(2) {
   color: var(--red);
 }
@@ -2324,10 +2331,34 @@ a.product__size {
 
   .product__plus {
     display: block;
-    width: 0.95rem;
-    height: 0.95rem;
+    width: 1.15rem;
+    height: 1.15rem;
     stroke-width: 1.35;
     opacity: 1;
+  }
+
+  .product__add {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+
+  .product__level .product__add {
+    padding: 0;
+    margin: -0.4rem -0.55rem -0.4rem 0;
+  }
+
+  .product__level {
+    align-items: center;
+    padding: 0.95rem 0;
+  }
+
+  .product--pair .product__level {
+    padding: 0.7rem 0;
+  }
+
+  .product--pair .product__meta {
+    gap: 0.25rem;
+    margin-top: 0.8rem;
   }
 
   .fam-index {

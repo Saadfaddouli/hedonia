@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { pinProductAnchor } from '../../lib/catalogueAnchor';
 import type { HedoniaProduct, PricePackage } from '../../lib/catalog';
 import { packageLabel, productShots } from '../../lib/catalog';
 import { mediaUrl } from '../../lib/media';
@@ -182,6 +183,21 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
     run(key, () => addProduct(item, pkg, 1, { openCart: false }));
   }
 
+  function onCardClick(event: MouseEvent<HTMLElement>) {
+    const target = event.target as HTMLElement;
+    if (target.closest('a, button')) return;
+    if (!target.closest('.product__head, .product__levels, .product__price, .product__meta')) return;
+    if (window.getSelection()?.toString()) return;
+    const scope = target.closest('.product__quote') || rootRef.current;
+    const link =
+      scope?.querySelector<HTMLAnchorElement>('a[href*="/produit/"]') ||
+      rootRef.current?.querySelector<HTMLAnchorElement>('.product__name a');
+    const id = link?.getAttribute('href')?.match(/\/produit\/([^/?#]+)/)?.[1];
+    if (!link || !id) return;
+    pinProductAnchor(id);
+    link.click();
+  }
+
   function AddBtn({
     itemKey,
     item,
@@ -358,6 +374,7 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
         }`}
         id={`p-${formats[0].id}`}
         data-n={formats.length}
+        onClick={onCardClick}
       >
         {compose === 'open' ? (
           <div className="product__opens">
@@ -439,6 +456,7 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
       ref={rootRef}
       className={`product product--${row}${pair ? ' product--pair' : ''}${pair && flip ? ' product--flip' : ''}`}
       id={`p-${product.id}`}
+      onClick={onCardClick}
     >
       {shots.map((src, i) => (
         <a

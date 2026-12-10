@@ -320,11 +320,22 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
         if (firstId) setActiveSafe(firstId);
         flushSync(() => setOpeningLive(false));
         /* Front hors flux : sans pin, Lenis garde y≈runway → plate + CC1 déjà hors écran. */
+        /* Mobile : la cover plein écran = même image que le triptyque → atterrir sur le chapitre. */
+        const landY = () => {
+          if (!firstId || !window.matchMedia('(max-width: 900px)').matches) return 0;
+          const chapter = root.querySelector<HTMLElement>(`#fam-${firstId} .boutique__chapter`);
+          if (!chapter) return 0;
+          const header = document.querySelector<HTMLElement>('.site-header');
+          const chrome = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+          const y = chapter.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+          return Math.max(0, Math.round(y - chrome));
+        };
         const pinHead = () => {
           const l = getLenis();
           l?.resize();
-          l?.scrollTo(0, { immediate: true });
-          root.scrollTop = 0;
+          const y = landY();
+          l?.scrollTo(y, { immediate: true });
+          root.scrollTop = y;
         };
         pinHead();
         requestAnimationFrame(pinHead);
