@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { HedoniaProduct, PricePackage } from '../../lib/catalog';
 import { packageLabel, productShots } from '../../lib/catalog';
+import { mediaUrl } from '../../lib/media';
 import { useMoney } from '../../store/currencyStore';
 import { imageAlt, ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
@@ -154,7 +155,7 @@ function isCloseup(src: string) {
 
 function primaryShot(item: HedoniaProduct) {
   const list = productShots(item);
-  return list.find((src) => !isCloseup(src)) || item.product_image || list[0];
+  return list.find((src) => !isCloseup(src)) || mediaUrl(item.product_image) || list[0];
 }
 
 function closeupShot(item: HedoniaProduct) {

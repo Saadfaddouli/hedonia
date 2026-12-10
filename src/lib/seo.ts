@@ -56,6 +56,39 @@ export function allProducts(): HedoniaProduct[] {
   });
 }
 
+/**
+ * Props island BoutiqueApp : chemins courts (mediaUrl au rendu via productShots),
+ * sans doublons page_image / gallery = [image] ni image_variants (dérivées du stem côté client).
+ * Le HTML porte ces props échappées (&quot;) — chaque URL en moins compte.
+ */
+export function clientProducts(): HedoniaProduct[] {
+  const list = ((rawCatalog as RawCatalog).products || []) as RawProduct[];
+  return list.map((p) => {
+    const image = p.product_image || p.page_image || null;
+    const gallery = (p.gallery || []).filter(Boolean);
+    const soloGallery = !gallery.length || (gallery.length === 1 && gallery[0] === image);
+    return {
+      id: p.id,
+      name: p.name,
+      collection: p.collection,
+      collection_id: p.collection_id,
+      format: p.format,
+      fill_type: p.fill_type,
+      ref: p.ref,
+      has_sku: p.has_sku !== false,
+      dimensions: p.dimensions,
+      page_image: null,
+      product_image: image,
+      gallery: soloGallery ? [] : gallery,
+      price_min_mad: p.price_min_mad,
+      price_max_mad: p.price_max_mad,
+      badges: p.badges || [],
+      packages: p.packages || [],
+      catalog_pages: p.catalog_pages || [],
+    };
+  });
+}
+
 export function catalogStats() {
   const products = allProducts();
   const prices = products.flatMap((p) => (p.packages || []).map((k) => k.price_mad)).filter((n) => Number.isFinite(n));
@@ -75,15 +108,7 @@ export function productPath(id: string, lang: Lang = 'fr') {
   return localePath(lang, `/produit/${id}`);
 }
 
-export const HOUSE_BRANDS = [
-  { id: 'valrhona', name: 'Valrhona', sheet: 'sheet-003', flip: true },
-  { id: 'lakrids', name: 'Lakrids by Bülow', sheet: 'sheet-005', flip: false },
-  { id: 'dream', name: 'Dream of Truffles', sheet: 'sheet-007', flip: true },
-] as const;
-
-export function brandPath(id: string, lang: Lang = 'fr') {
-  return localePath(lang, `/marques/${id}`);
-}
+export { HOUSE_BRANDS, brandPath } from './brands';
 
 /** Slug Instagram / SEO lisible (name + id), sans casser /produit/:id. */
 export function productSlug(product: Pick<HedoniaProduct, 'id' | 'name' | 'format'>) {

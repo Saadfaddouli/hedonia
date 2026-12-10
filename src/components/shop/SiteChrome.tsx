@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { cartCount, useCartStore } from '../../store/cartStore';
 import { useCurrencyStore, useMoney } from '../../store/currencyStore';
 import { CURRENCIES, type Currency } from '../../lib/currency';
 import { topbarCopy, ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
-import { HOUSE_BRANDS, allProducts, brandPath } from '../../lib/seo';
+import { HOUSE_BRANDS, brandPath } from '../../lib/brands';
 import { clubOfferLive, readClubJoined } from '../../lib/loyalty';
+import type { SearchItem } from '../../lib/searchIndex';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
 import CartDrawer from './CartDrawer';
-import ClubAside from './ClubAside';
+
+const ClubAside = lazy(() => import('./ClubAside'));
 
 type Props = {
   lang: Lang;
@@ -43,7 +45,11 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
     void loadRates();
   }, [loadRates]);
 
-  const products = useMemo(() => allProducts(), []);
+  const [products, setProducts] = useState<SearchItem[]>([]);
+  useEffect(() => {
+    if (!finding || products.length) return;
+    void import('../../lib/searchIndex').then((m) => setProducts(m.SEARCH_INDEX));
+  }, [finding, products.length]);
   const hits = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (needle.length < 2) return [];
@@ -269,7 +275,11 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
         </header>
       </div>
       <CartDrawer lang={lang} />
-      <ClubAside lang={lang} open={clubOpen} onClose={() => setClubOpen(false)} source="topbar" />
+      {clubOpen ? (
+        <Suspense fallback={null}>
+          <ClubAside lang={lang} open={clubOpen} onClose={() => setClubOpen(false)} source="topbar" />
+        </Suspense>
+      ) : null}
     </>
   );
 }

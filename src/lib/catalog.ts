@@ -208,7 +208,7 @@ export function productShots(product: HedoniaProduct, max = 2): string[] {
   const primary = product.product_image || product.page_image;
   const list =
     primary && !g.includes(primary) ? [primary, ...g] : g.length ? g : primary ? [primary] : [];
-  return list.slice(0, max);
+  return list.slice(0, max).map((src) => mediaUrl(src));
 }
 
 /**

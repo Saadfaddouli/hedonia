@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { HedoniaProduct, PricePackage } from '../lib/catalog';
 import { packageLabel } from '../lib/catalog';
-import { syncCartToSupabase } from '../lib/cartSync';
+import { mediaUrl } from '../lib/media';
 
 export type CartLine = {
   lineId: string;
@@ -112,7 +112,7 @@ export const useCartStore = create<CartState>()(
             packageLabel: pkgTxt,
             unitPriceMad: pkg.price_mad,
             collection: product.collection,
-            pageImage: product.page_image,
+            pageImage: mediaUrl(product.page_image || product.product_image) || null,
             ref: product.ref,
           });
         }
@@ -131,6 +131,7 @@ export const useCartStore = create<CartState>()(
               if (!sessionId) return;
               set({ syncBusy: true, lastSyncError: null });
               try {
+                const { syncCartToSupabase } = await import('../lib/cartSync');
                 await syncCartToSupabase(sessionId, lines);
                 set({ syncBusy: false, lastSyncError: null });
               } catch (e) {

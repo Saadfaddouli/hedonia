@@ -3,10 +3,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import CrawlShell from '../components/seo/CrawlShell.astro';
 import HeroPreload from '../components/seo/HeroPreload.astro';
 import BoutiqueApp from '../components/shop/BoutiqueApp';
-import { homeItemListJsonLd, allProducts, clip } from '../lib/seo';
+import { homeItemListJsonLd, clientProducts, clip } from '../lib/seo';
 import '../styles/boutique.css';
 
-const initialProducts = allProducts();
+const initialProducts = clientProducts();
 const title = 'Hédonia Épicerie Fine | Nouvelle collection 2026-2027 — Casablanca';
 const description = clip(
   'Découvrez la collection paisley 2027 d’Hedonia : un motif iconique entre tradition et modernité, décliné en couleurs et matières pour des coffrets cadeaux audacieux',

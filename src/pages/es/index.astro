@@ -3,10 +3,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import CrawlShell from '../../components/seo/CrawlShell.astro';
 import HeroPreload from '../../components/seo/HeroPreload.astro';
 import BoutiqueApp from '../../components/shop/BoutiqueApp';
-import { homeItemListJsonLd, allProducts, clip } from '../../lib/seo';
+import { homeItemListJsonLd, clientProducts, clip } from '../../lib/seo';
 import '../../styles/boutique.css';
 
-const initialProducts = allProducts();
+const initialProducts = clientProducts();
 const title = 'Hedonia Ultramarinos Finos | Nueva colección 2026-2027 — Casablanca';
 const description = clip(
   'Descubre la colección paisley 2027 de Hedonia: un motivo icónico entre tradición y modernidad, en colores y materiales para estuches de regalo audaces',

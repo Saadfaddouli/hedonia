@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '../supabase';
 import {
   GOOGLE_OAUTH_QUERY_PARAMS,
   GOOGLE_OAUTH_SCOPES,
@@ -27,26 +26,43 @@ type AuthApi = {
 
 const AuthContext = createContext<AuthApi | undefined>(undefined);
 
+/** SDK Supabase (~230 Ko) hors bundle initial : chargé après le premier rendu. */
+const client = () => import('../supabase').then((m) => m.supabase);
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
-    void supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      setLoading(false);
-    });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      setUser(next?.user ?? null);
-    });
-    return () => data.subscription.unsubscribe();
+    let alive = true;
+    let unsubscribe: (() => void) | undefined;
+    const idle = (fn: () => void) =>
+      'requestIdleCallback' in window
+        ? window.requestIdleCallback(fn, { timeout: 2500 })
+        : window.setTimeout(fn, 1200);
+    idle(() => void client().then((supabase) => {
+      if (!alive) return;
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+      void supabase.auth.getSession().then(({ data }) => {
+        if (!alive) return;
+        setSession(data.session);
+        setUser(data.session?.user ?? null);
+        setLoading(false);
+      });
+      const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+        setSession(next);
+        setUser(next?.user ?? null);
+      });
+      unsubscribe = () => data.subscription.unsubscribe();
+    }));
+    return () => {
+      alive = false;
+      unsubscribe?.();
+    };
   }, []);
 
   const api = useMemo<AuthApi>(
@@ -55,11 +71,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       signIn: async (email, password) => {
+        const supabase = await client();
         if (!supabase) return { error: new Error('Connexion absente') };
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         return { error: error ?? null };
       },
       signUp: async (email, password, name) => {
+        const supabase = await client();
         if (!supabase) return { error: new Error('Connexion absente') };
         const { error } = await supabase.auth.signUp({
           email,
@@ -69,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: error ?? null };
       },
       signInWithGoogle: async (opts) => {
+        const supabase = await client();
         if (!supabase) return { error: new Error('Connexion absente') };
         const nextPath = opts?.redirectTo ? sanitizeOAuthNextPath(opts.redirectTo) : '/commande';
         const next = `?next=${encodeURIComponent(nextPath)}`;
@@ -83,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: error ?? null };
       },
       signOut: async () => {
+        const supabase = await client();
         if (!supabase) return;
         await supabase.auth.signOut();
       },

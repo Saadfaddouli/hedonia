@@ -1,4 +1,3 @@
-import { supabase } from './supabase';
 import type { Lang } from '../i18n/locale';
 
 /** Offre active — une seule source de vérité. */
@@ -70,6 +69,7 @@ export async function joinLoyaltyClub(input: {
   source?: string;
   orderId?: string | null;
 }): Promise<ClubReceipt> {
+  const { supabase } = await import('./supabase');
   if (!supabase) throw new Error('Connexion absente');
   const phone = input.phone.trim();
   if (phone.length < 8) throw new Error('invalid_phone');
