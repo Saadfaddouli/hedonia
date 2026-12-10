@@ -1,4 +1,5 @@
 ---
+import '../styles/fonts.css';
 import '../styles/global.css';
 import '../styles/boutique.css';
 import '../styles/pages.css';
@@ -144,13 +145,7 @@ const supabaseOrigin = (() => {
         <link rel="dns-prefetch" href={supabaseOrigin} />
       </>
     ) : null}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&family=Jost:wght@300;400;500&family=Rye&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="preload" as="image" href={BRAND_ASSETS.logoPng} />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/jost-normal-latin.woff2" crossorigin />
     <script is:inline>
       try {
         /* p/fam = catalogue sous ouverture. brand = pages marques dans le front : pas de data-anchor. */

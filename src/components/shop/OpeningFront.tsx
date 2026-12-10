@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { openingSpreads, ui } from '../../i18n/copy';
 import type { Lang } from '../../i18n/locale';
+import { SHEET_SIZES_FULL, SHEET_SIZES_SIDE, sheetImage } from '../../lib/sheets';
 
 type Props = {
   lang: Lang;
@@ -66,14 +67,26 @@ export default function OpeningFront({ lang, onOpenIndex, onSelectFamily }: Prop
                         aria-label={cell.title}
                       >
                         <span className="front-triptych__media">
-                          <img
-                            className="front-triptych__img"
-                            src={cell.src}
-                            alt={cell.alt}
-                            width="900"
-                            height="1200"
-                            loading="eager"
-                          />
+                          <picture>
+                            <source
+                              type="image/avif"
+                              srcSet={sheetImage(cell.src)?.avif}
+                              sizes={i === 1 ? SHEET_SIZES_FULL : SHEET_SIZES_SIDE}
+                            />
+                            <source
+                              type="image/webp"
+                              srcSet={sheetImage(cell.src)?.webp}
+                              sizes={i === 1 ? SHEET_SIZES_FULL : SHEET_SIZES_SIDE}
+                            />
+                            <img
+                              className="front-triptych__img"
+                              src={sheetImage(cell.src)?.src ?? cell.src}
+                              alt={cell.alt}
+                              width="1299"
+                              height="1300"
+                              fetchPriority="high"
+                            />
+                          </picture>
                           {i === 1 ? (
                             <span className="front-triptych__scroll" aria-hidden="true">
                               <svg

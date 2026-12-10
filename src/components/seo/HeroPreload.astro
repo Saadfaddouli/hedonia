@@ -1,0 +1,20 @@
+---
+/**
+ * Hero triptyque : preload <head> avant les props de l'island BoutiqueApp (~250 Ko),
+ * sinon le preload scanner ne voit les images qu'après.
+ * type="image/avif" : ignoré sans support AVIF → pas de double download.
+ */
+import { HERO_SHEETS, SHEET_SIZES_FULL, SHEET_SIZES_SIDE, sheetImage } from '../../lib/sheets';
+
+const hero = HERO_SHEETS.map((name, i) => ({
+  set: sheetImage(name)!.avif,
+  sizes: i === 1 ? SHEET_SIZES_FULL : SHEET_SIZES_SIDE,
+}));
+---
+
+<link rel="preload" as="image" href="/images/hedonia-lockup.svg?v=4" fetchpriority="high" />
+{
+  hero.map((h) => (
+    <link rel="preload" as="image" type="image/avif" imagesrcset={h.set} imagesizes={h.sizes} fetchpriority="high" />
+  ))
+}

@@ -4,6 +4,7 @@ import OpeningEssay from '../components/shop/OpeningEssay';
 import { brandEssay, ui } from '../i18n/copy';
 import type { Lang } from '../i18n/locale';
 import { mediaUrl } from '../lib/media';
+import { sheetImage } from '../lib/sheets';
 import { HOUSE_BRANDS, brandPath, breadcrumbJsonLd, clip } from '../lib/seo';
 
 interface Props {
@@ -16,6 +17,7 @@ const t = ui(lang);
 const brand = HOUSE_BRANDS.find((b) => b.id === id)!;
 const essay = brandEssay(id, lang)!;
 const photo = mediaUrl(`/catalogue/sheets/${brand.sheet}.jpg`);
+const sheet = sheetImage(brand.sheet);
 const house = lang === 'fr' ? 'Hédonia' : 'Hedonia';
 const title = `${brand.name} — ${essay.title} — ${house}`;
 const description = clip(`${brand.name}. ${essay.paragraphs[0]}`);
@@ -42,7 +44,18 @@ const path = brandPath(id, lang);
       <div class="front-spread__media">
         <div class="front-spread__sticky">
           <div class="front-spread__zoom">
-            <img class="front-spread__img" src={photo} alt={brand.name} width="1200" height="1600" />
+            <picture>
+              <source type="image/avif" srcset={sheet?.avif} sizes="(max-width: 900px) 100vw, 55vw" />
+              <source type="image/webp" srcset={sheet?.webp} sizes="(max-width: 900px) 100vw, 55vw" />
+              <img
+                class="front-spread__img"
+                src={sheet?.src ?? photo}
+                alt={brand.name}
+                width="1299"
+                height="1300"
+                fetchpriority="high"
+              />
+            </picture>
           </div>
         </div>
       </div>

@@ -325,6 +325,12 @@ html[data-anchor] .boutique.is-opening .boutique__section--front {
   overflow: hidden;
 }
 
+.front-triptych__media > picture,
+.boutique__stage > picture,
+.front-spread__zoom > picture {
+  display: contents;
+}
+
 .front-triptych__img {
   display: block;
   width: 100%;

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CrawlShell from '../../components/seo/CrawlShell.astro';
+import HeroPreload from '../../components/seo/HeroPreload.astro';
 import BoutiqueApp from '../../components/shop/BoutiqueApp';
 import { homeItemListJsonLd, allProducts, clip } from '../../lib/seo';
 import '../../styles/boutique.css';
@@ -21,6 +22,7 @@ const description = clip(
   path="/"
   jsonLd={[homeItemListJsonLd('en')]}
 >
+  <HeroPreload slot="head" />
   <CrawlShell lang="en" />
   <BoutiqueApp client:load initialProducts={initialProducts} lang="en" />
 </BaseLayout>

@@ -9,6 +9,8 @@
     "build:full": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "fonts:fetch": "node scripts/fetch-fonts.mjs",
+    "sheets:variants": "node scripts/build-sheet-variants.mjs",
     "catalogue:raster": "node scripts/raster-catalogue.mjs",
     "catalogue:extract": "node scripts/extract-catalogue.mjs",
     "catalogue:split": "node scripts/split-catalogue-sheets.mjs",

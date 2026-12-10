@@ -16,6 +16,7 @@ import {
 import { plateFor, ui } from '../../i18n/copy';
 import type { Lang } from '../../i18n/locale';
 import CatalogueServicesMatrix from './CatalogueServicesMatrix';
+import { SHEET_SIZES_FULL, sheetImage } from '../../lib/sheets';
 import OpeningFront from './OpeningFront';
 import ProductCard from './ProductCard';
 import ProductScrollMotion from './ProductScrollMotion';
@@ -502,13 +503,22 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
     >
       <aside className="boutique__stage" aria-hidden={indexOpen || stageOff}>
         {!stageOff && coverSrc ? (
-          <img
-            className={`boutique__cover${coverSwap ? ' is-swap' : ''}`}
-            src={coverSrc}
-            alt={`${coverLabel}, ${lang === 'en' ? 'Hedonia' : 'Hédonia'}`}
-            width="900"
-            height="1200"
-          />
+          <picture>
+            {sheetImage(coverSrc) ? (
+              <>
+                <source type="image/avif" srcSet={sheetImage(coverSrc)!.avif} sizes={SHEET_SIZES_FULL} />
+                <source type="image/webp" srcSet={sheetImage(coverSrc)!.webp} sizes={SHEET_SIZES_FULL} />
+              </>
+            ) : null}
+            <img
+              className={`boutique__cover${coverSwap ? ' is-swap' : ''}`}
+              src={sheetImage(coverSrc)?.src ?? coverSrc}
+              alt={`${coverLabel}, ${lang === 'en' ? 'Hedonia' : 'Hédonia'}`}
+              width="1299"
+              height="1300"
+              decoding="async"
+            />
+          </picture>
         ) : null}
         {!stageOff && activePlate ? (
           <button type="button" className="boutique__now" onClick={() => setIndexOpen(true)}>
