@@ -44,6 +44,8 @@ type CartState = {
   clear: () => void;
   ensureSession: () => string;
   removeLine: (lineId: string) => void;
+  /** Retire des lignes refusées par la base (et leur groupe studio). */
+  dropLines: (lineIds: string[]) => void;
   setLineQuantity: (lineId: string, quantity: number) => void;
   addProduct: (
     product: HedoniaProduct,
@@ -93,6 +95,13 @@ export const useCartStore = create<CartState>()(
       removeLine: (lineId) => {
         const group = get().lines.find((l) => l.lineId === lineId)?.group;
         set({ lines: get().lines.filter((l) => l.lineId !== lineId && !(group && l.group === group)) });
+        get().scheduleSync();
+      },
+
+      dropLines: (ids) => {
+        const out = new Set(ids);
+        const groups = new Set(get().lines.filter((l) => out.has(l.lineId) && l.group).map((l) => l.group));
+        set({ lines: get().lines.filter((l) => !out.has(l.lineId) && !(l.group && groups.has(l.group))) });
         get().scheduleSync();
       },
 
@@ -156,8 +165,9 @@ export const useCartStore = create<CartState>()(
               set({ syncBusy: true, lastSyncError: null });
               try {
                 const { syncCartToSupabase } = await import('../lib/cartSync');
-                await syncCartToSupabase(sessionId, lines);
+                const skipped = await syncCartToSupabase(sessionId, lines);
                 set({ syncBusy: false, lastSyncError: null });
+                if (skipped.length) get().dropLines(skipped);
               } catch (e) {
                 const msg = e instanceof Error ? e.message : 'Sync panier échouée';
                 set({ syncBusy: false, lastSyncError: msg });

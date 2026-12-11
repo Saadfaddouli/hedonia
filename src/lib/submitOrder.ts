@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { flushCartSync, syncCartToSupabase } from './cartSync';
-import type { CartLine } from '../store/cartStore';
+import { useCartStore, type CartLine } from '../store/cartStore';
 
 export type Fulfillment = 'courier' | 'pickup' | 'parcel';
 export type Party = 'person' | 'company';
@@ -46,7 +46,11 @@ export async function submitOrder(draft: OrderDraft): Promise<OrderReceipt> {
   if (!supabase) throw new Error('Connexion absente');
 
   await flushCartSync();
-  await syncCartToSupabase(draft.sessionId, draft.lines);
+  const skipped = await syncCartToSupabase(draft.sessionId, draft.lines);
+  if (skipped.length) {
+    useCartStore.getState().dropLines(skipped);
+    throw new Error('Un article n’est plus disponible — panier mis à jour.');
+  }
 
   const { data, error } = await supabase.rpc('submit_order', {
     payload: {

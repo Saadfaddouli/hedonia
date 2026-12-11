@@ -8,9 +8,10 @@ import { supabase } from './supabase';
  */
 let syncMutex: Promise<void> = Promise.resolve();
 
-export async function syncCartToSupabase(sessionId: string, lines: CartLine[]): Promise<void> {
-  const run = async () => {
-    if (!supabase) return;
+/** Retourne les lineId refusés (produit absent de la base). */
+export async function syncCartToSupabase(sessionId: string, lines: CartLine[]): Promise<string[]> {
+  const run = async (): Promise<string[]> => {
+    if (!supabase) return [];
 
     // Une seule ligne par client_line_id.
     const byId = new Map<string, CartLine>();
@@ -34,12 +35,14 @@ export async function syncCartToSupabase(sessionId: string, lines: CartLine[]): 
       },
     }));
 
-    const { error } = await supabase.rpc('sync_cart_lines', {
+    const { data, error } = await supabase.rpc('sync_cart_lines', {
       p_session_id: sessionId,
       p_lines: payload,
     });
 
     if (error) throw new Error(error.message);
+    const skipped = (data as { skipped?: unknown } | null)?.skipped;
+    return Array.isArray(skipped) ? skipped.map(String) : [];
   };
 
   const next = syncMutex.then(run, run);

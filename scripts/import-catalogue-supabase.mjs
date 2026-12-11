@@ -30,10 +30,10 @@ async function main() {
   const products = payload.products || [];
   console.log('import', products.length, 'products');
 
-  // wipe price levels then upsert products
+  // wipe price levels then upsert products — lignes service (PERSO-SETUP…) conservées
   const { error: delPl } = await sb.from('price_levels').delete().neq('id', 0);
   if (delPl) throw delPl;
-  const { error: delPr } = await sb.from('products').delete().neq('id', '');
+  const { error: delPr } = await sb.from('products').delete().neq('collection', 'Service');
   if (delPr) throw delPr;
 
   const cdnBase = `${url.replace(/\/$/, '')}/storage/v1/object/public/hedonia-media`;
