@@ -1,7 +1,8 @@
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 /** « +1 » qui monte du bouton vers le panier header, grossit puis se dissout en flou. */
-export function plusOne(from: Element) {
+export function plusOne(from: Element | null | undefined, count = 1) {
+  if (!from) return;
   if (typeof document === 'undefined') return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -14,7 +15,7 @@ export function plusOne(from: Element) {
 
   const el = document.createElement('span');
   el.className = 'plus-one';
-  el.textContent = '+1';
+  el.textContent = `+${count}`;
   el.setAttribute('aria-hidden', 'true');
   el.style.left = `${x0}px`;
   el.style.top = `${y0}px`;

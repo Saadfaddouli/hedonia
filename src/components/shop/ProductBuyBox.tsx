@@ -7,6 +7,7 @@ import { useCartStore } from '../../store/cartStore';
 import { useMoney } from '../../store/currencyStore';
 import { useAddFeedback } from '../../hooks/useAddFeedback';
 import { studioPath } from '../../lib/studioBoxes';
+import { plusOne } from '../../lib/plusOne';
 import { PartnerLink } from './PartnerAccess';
 
 type Props = {
@@ -67,6 +68,7 @@ export default function ProductBuyBox({ product, lang = 'fr', studio }: Props) {
 
   const addPkg = (pkg: PricePackage, key: string) => {
     setPickOpen(false);
+    plusOne(pickRef.current?.querySelector('.pdp__add'), qty);
     run(key, () => addProduct(product, pkg, qty, { openCart: false }));
   };
 
@@ -183,7 +185,10 @@ export default function ProductBuyBox({ product, lang = 'fr', studio }: Props) {
             className={`pdp__add${phase !== 'idle' ? ` is-${phase}` : ''}`}
             aria-label={addLabel}
             disabled={phase === 'adding'}
-            onClick={() => run('pdp', () => addProduct(product, solo, qty, { openCart: false }))}
+            onClick={(e) => {
+              plusOne(e.currentTarget, qty);
+              run('pdp', () => addProduct(product, solo, qty, { openCart: false }));
+            }}
           >
             {phase === 'added' ? (
               <span className="pdp__add-done">
