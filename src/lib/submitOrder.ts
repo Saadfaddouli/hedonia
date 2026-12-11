@@ -102,7 +102,7 @@ export async function uploadPurchaseOrder(sessionId: string, file: File): Promis
   const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(0, 80);
   const path = `po/${sessionId}-${Date.now()}-${safe}`;
   const { error } = await supabase.storage.from('hedonia-orders').upload(path, file, {
-    upsert: true,
+    upsert: false,
     contentType: file.type || 'application/octet-stream',
   });
   if (error) throw new Error(error.message);

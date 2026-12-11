@@ -136,6 +136,45 @@ function IconWire() {
   );
 }
 
+function IconCourier() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <circle cx="6.5" cy="16.5" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="17.5" cy="16.5" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path fill="none" stroke="currentColor" strokeWidth="1.4" d="M9 16.5h6l-2.5-6H9M15 7.5h2.5l2 9" />
+    </svg>
+  );
+}
+
+function IconParcel() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path fill="none" stroke="currentColor" strokeWidth="1.4" d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5zM4 7.5l8 3.5 8-3.5M12 11v9" />
+    </svg>
+  );
+}
+
+function IconDownload() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"
+      />
+    </svg>
+  );
+}
+
+const RECEIVE_ICONS = {
+  courier: IconCourier,
+  pickup: IconBoutique,
+  parcel: IconParcel,
+} as const;
+
 const PAY_ICONS = {
   onsite: IconBoutique,
   cheque: IconCheque,
@@ -449,6 +488,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetStep, setSheetStep] = useState<'receive' | 'pay'>('receive');
   const [sheetLoading, setSheetLoading] = useState(false);
+  const [poDrag, setPoDrag] = useState(false);
   const [clubBusy, setClubBusy] = useState(false);
   const [clubDone, setClubDone] = useState(false);
   const [clubErr, setClubErr] = useState<string | null>(null);
@@ -460,6 +500,10 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     if (useCartStore.persist.hasHydrated()) finish();
     return unsub;
   }, [setOpen]);
+
+  useEffect(() => {
+    if (ready && lines.length) ensureSession();
+  }, [ready, lines.length, ensureSession]);
 
   const [parcel, setParcel] = useState<ParcelQuote | null>(null);
 
@@ -1085,32 +1129,34 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                     {(
                       [
                         ['courier', t.modeCourierFull, t.courierRow],
-                        ['pickup', t.modePickupFull, `${ENTITY.street} · ${ENTITY.locality}`],
+                        ['pickup', t.modePickupFull, ''],
                         [
                           'parcel',
                           t.modeParcelFull,
                           t.parcelRow.replace('{amount}', checkoutMoney.mad(parcel?.fee_mad ?? PARCEL_FEE_MAD)),
                         ],
                       ] as const
-                    ).map(([value, title, hint]) => (
-                      <label key={value} className={`order__choice${fulfillment === value ? ' is-on' : ''}`}>
-                        <input
-                          type="radio"
-                          name="fulfillment"
-                          value={value}
-                          checked={fulfillment === value}
-                          onChange={() => {
-                            setFulfillment(value);
-                            setError(null);
-                          }}
-                        />
-                        <span className="order__choice-txt">
-                          <strong>{title}</strong>
-                          <em>{hint}</em>
-                        </span>
-                        <span className="order__choice-dot" aria-hidden="true" />
-                      </label>
-                    ))}
+                    ).map(([value, title, tag]) => {
+                      const Icon = RECEIVE_ICONS[value];
+                      return (
+                        <label key={value} className={`order__choice${fulfillment === value ? ' is-on' : ''}`}>
+                          <input
+                            type="radio"
+                            name="fulfillment"
+                            value={value}
+                            checked={fulfillment === value}
+                            onChange={() => {
+                              setFulfillment(value);
+                              setError(null);
+                            }}
+                          />
+                          <Icon />
+                          <strong className="order__choice-txt">{title}</strong>
+                          {tag ? <em className="order__choice-tag">{tag}</em> : null}
+                          <span className="order__choice-dot" aria-hidden="true" />
+                        </label>
+                      );
+                    })}
                   </div>
 
                   {needsPlace ? (
@@ -1172,11 +1218,11 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                   <div className="order__choices" role="radiogroup" aria-label={t.payHow}>
                     {(
                       [
-                        ['onsite', t.payOnsiteHint, t.payOnsiteRow],
-                        ['cheque', t.payCheque, t.payChequeHint],
-                        ['transfer', t.payTransfer, t.payTransferHint],
+                        ['onsite', t.payOnsiteHint],
+                        ['cheque', t.payCheque],
+                        ['transfer', t.payTransfer],
                       ] as const
-                    ).map(([value, title, hint]) => {
+                    ).map(([value, title]) => {
                       const Icon = PAY_ICONS[value];
                       return (
                         <label key={value} className={`order__choice${paymentMethod === value ? ' is-on' : ''}`}>
@@ -1188,10 +1234,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                             onChange={() => setPaymentMethod(value)}
                           />
                           <Icon />
-                          <span className="order__choice-txt">
-                            <strong>{title}</strong>
-                            <em>{hint}</em>
-                          </span>
+                          <strong className="order__choice-txt">{title}</strong>
                           <span className="order__choice-dot" aria-hidden="true" />
                         </label>
                       );
@@ -1205,19 +1248,47 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                           value={ice}
                           inputMode="numeric"
                           maxLength={ICE_DIGITS + 4}
-                          onChange={(e) => setIce(onlyDigits(e.target.value).slice(0, ICE_DIGITS))}
+                          onChange={(e) => {
+                            setIce(onlyDigits(e.target.value).slice(0, ICE_DIGITS));
+                            setError(null);
+                          }}
                           placeholder=" "
                         />
                         <span>{t.fieldIceOpt}</span>
                       </label>
-                      <label className="order__field order__field--file">
+                      <label
+                        className={`order__po${poDrag ? ' is-over' : ''}${poFile ? ' is-on' : ''}`}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setPoDrag(true);
+                        }}
+                        onDragLeave={() => setPoDrag(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setPoDrag(false);
+                          const file = e.dataTransfer.files?.[0];
+                          if (file) setPoFile(file);
+                        }}
+                      >
                         <input
                           type="file"
                           accept=".pdf,image/jpeg,image/png,image/webp"
                           onChange={(e) => setPoFile(e.target.files?.[0] || null)}
                         />
-                        <em>{poFile ? poFile.name : t.poOptional}</em>
+                        <span className="order__po-plus" aria-hidden="true">
+                          {poFile ? '✓' : '+'}
+                        </span>
+                        <strong>{poFile ? poFile.name : t.poOptional}</strong>
+                        <span className="order__po-ref">
+                          <span>{quoteRef}</span>
+                          <span>{checkoutMoney.mad(total)}</span>
+                        </span>
+                        <em>{t.poMention}</em>
                       </label>
+                      <button type="button" className="order__po-dl" onClick={savePdf} disabled={pdfBusy}>
+                        <IconDownload />
+                        {t.quoteTitle} {quoteRef}
+                      </button>
                     </>
                   ) : null}
                 </div>
