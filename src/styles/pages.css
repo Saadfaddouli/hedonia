@@ -1463,6 +1463,7 @@ body:has(.order--checkout) .cart-scrim {
 
 .order__success-cta .order__go.order__go--dark {
   background: #fff;
+  border-color: #fff;
   color: #141414;
 }
 
@@ -1773,8 +1774,10 @@ body:has(.order--checkout) .cart-scrim {
   padding-inline: 1.25rem;
 }
 
-.order__go--dark {
+.order__go.order__go--dark {
   background: #141414;
+  border-color: #141414;
+  color: #fff;
 }
 
 .order__field--message textarea {
@@ -3184,9 +3187,9 @@ body:has(.order--checkout) .cart-scrim {
   display: block;
   width: 100%;
   margin: 0;
-  border: 0;
-  background: #b31f24;
-  color: #fff;
+  border: 1px solid #b31f24;
+  background: transparent;
+  color: #b31f24;
   padding: 0.72rem 1rem;
   font-family: var(--font-sans, "Jost", sans-serif);
   font-weight: 300;
@@ -3194,11 +3197,12 @@ body:has(.order--checkout) .cart-scrim {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .order__go:hover:not(:disabled) {
-  background: #9c1a1e;
+  background: #b31f24;
+  color: #fff;
 }
 
 .order__go:disabled {
