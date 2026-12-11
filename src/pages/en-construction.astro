@@ -9,14 +9,14 @@ import { BRAND_ASSETS } from '../lib/entity';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Hédonia — Site en cours de construction</title>
+    <title>Hédonia Épicerie Fine</title>
     <link rel="icon" href={BRAND_ASSETS.faviconIco} type="image/x-icon" />
     <link rel="icon" href={BRAND_ASSETS.faviconSvg} type="image/svg+xml" />
   </head>
   <body>
     <main>
-      <img src="/images/hedonia-Logo-blanc.svg?v=2" alt="Hédonia" width="810" height="810" />
-      <h1>Site en cours de construction</h1>
+      <img src="/images/hedonia-Logo-blanc.svg?v=2" alt="Hédonia Épicerie Fine" width="810" height="810" />
+      <a href="https://www.hedoniaepiceriefine.com/">Accéder au site web</a>
     </main>
   </body>
 </html>
@@ -40,18 +40,24 @@ import { BRAND_ASSETS } from '../lib/entity';
     text-align: center;
   }
   main img {
-    grid-row: 3;
-    align-self: end;
-    width: min(130px, 34vw, 18dvh);
-    height: auto;  }
-  main h1 {
-    grid-row: 2;
-    margin: 0;
+    width: min(220px, 52vw, 30dvh);
+    height: auto;
+  }
+  main a {
+    padding: 14px 28px;
+    border: 1px solid #fff;
     font-family: "Jost", "Helvetica Neue", Helvetica, sans-serif;
     font-weight: 400;
     font-size: clamp(11px, 2.6vw, 13px);
     letter-spacing: 0.28em;
     text-transform: uppercase;
     color: #fff;
+    text-decoration: none;
+    transition: background 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  main a:hover,
+  main a:focus-visible {
+    background: #fff;
+    color: #c20b32;
   }
 </style>
