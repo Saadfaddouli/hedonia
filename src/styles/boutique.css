@@ -2094,6 +2094,7 @@ a.product__size {
     position: relative;
     z-index: 1;
     max-width: 19rem;
+    min-height: 2.2rem;
     margin: 0.45rem auto 0;
     font-size: 0.78rem;
     letter-spacing: 0.15em;
@@ -2106,7 +2107,8 @@ a.product__size {
     position: absolute;
     left: 0.85rem;
     right: 0.85rem;
-    top: calc(var(--chrome-h, 5.95rem) + 3.4rem);
+    /* = padding sticky + logo 9.25rem (ratio 649/196) + marge + 2 lignes discover + 14px (startTop GSAP). */
+    top: calc(var(--chrome-h, 5.95rem) + 0.15rem + 2.8rem + 0.45rem + 2.2rem + 0.875rem);
     bottom: max(1rem, 2.5dvh);
     gap: 0.4rem;
     width: auto;
