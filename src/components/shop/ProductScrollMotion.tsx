@@ -153,11 +153,14 @@ export default function ProductScrollMotion({
             const bottomPad = () => Math.max(16, vh() * 0.025);
             const startH = () => Math.max(220, Math.round(vh() - startTop() - bottomPad()));
             const midH = () => Math.round(vh() * 0.86);
+            /* Logo + discover partent AVANT que le track monte : jamais de chevauchement. */
+            const fadeBrand = [heroBrand, discover].filter(Boolean);
+            if (fadeBrand.length) expand.to(fadeBrand, { opacity: 0, y: -10, duration: 0.1, ease: 'none' }, 0);
             expand.fromTo(
               track,
               { height: startH, top: startTop, yPercent: 0, left: '0.85rem', right: '0.85rem' },
-              { height: midH, top: () => Math.round((vh() - midH()) / 2), yPercent: 0, left: '0.35rem', right: '0.35rem', ease: 'none', duration: 0.55 },
-              0,
+              { height: midH, top: () => Math.round((vh() - midH()) / 2), yPercent: 0, left: '0.35rem', right: '0.35rem', ease: 'none', duration: 0.45 },
+              0.1,
             );
             expand.to(
               track,
@@ -165,8 +168,6 @@ export default function ProductScrollMotion({
               0.55,
             );
             expand.to('.front-triptych__copy', { opacity: 0, duration: 0.35, ease: 'none' }, 0.4);
-            const fadeBrand = [heroBrand, discover].filter(Boolean);
-            if (fadeBrand.length) expand.to(fadeBrand, { opacity: 0, duration: 0.4, ease: 'none' }, 0.35);
           }
         } else {
           /* ——— DESKTOP ONLY ——— */
