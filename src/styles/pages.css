@@ -310,6 +310,22 @@
   color: #b31f24;
 }
 
+.site-topbar__studio {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  text-transform: uppercase;
+}
+
+.site-topbar__new {
+  font-family: var(--font-serif, "Cormorant Garamond", serif);
+  font-style: italic;
+  font-size: 0.95em;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #b31f24;
+}
+
 .site-topbar__panel a[aria-current="page"] {
   color: #b31f24;
   text-decoration: underline;
