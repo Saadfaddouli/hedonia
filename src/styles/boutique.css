@@ -1206,38 +1206,25 @@ a.product__size {
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.5rem 1.1rem;
   max-width: calc(100% - 1.8rem);
   pointer-events: none;
 }
 
 .product__badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.65rem;
-  padding: 0.28rem 0.6rem 0.24rem;
-  border-radius: 999px;
+  display: inline-block;
+  padding: 0 0 0.22rem;
+  border-bottom: 1px solid var(--red);
   font-family: var(--font-sans, "Jost", sans-serif);
   font-size: 0.62rem;
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: 0 0.35rem 1rem rgba(20, 20, 20, 0.08);
-}
-
-.product__badge--light {
-  background: rgba(255, 255, 255, 0.96);
-  color: #141414;
-}
-
-.product__badge--sand {
-  background: rgba(244, 236, 225, 0.94);
   color: #141414;
 }
 
 .product__badge--dark {
-  background: rgba(20, 20, 20, 0.88);
   color: #fff;
 }
 
