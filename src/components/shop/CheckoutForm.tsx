@@ -1047,7 +1047,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                     value={cardMessage}
                     onChange={(e) => setCardMessage(e.target.value)}
                     placeholder={t.fieldMessageHint}
-                    rows={4}
+                    rows={2}
                   />
                 </label>
               ) : (

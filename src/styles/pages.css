@@ -1274,6 +1274,18 @@ body:has(.order--checkout) .cart-scrim {
   height: 18px;
 }
 
+.order__desk-foot .socials a,
+.order__desk-foot .socials a.socials__ig {
+  border-color: rgba(20, 20, 20, 0.18);
+  background: transparent;
+  color: #8a8a8a;
+}
+
+.order__desk-foot .socials a:hover {
+  border-color: #141414;
+  color: #141414;
+}
+
 .order__fields--desk {
   gap: 0.55rem;
 }
@@ -1290,22 +1302,24 @@ body:has(.order--checkout) .cart-scrim {
 .order__pillrow {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.4rem 1.4rem;
 }
 
 .order__pill {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  padding: 0.42rem 0.65rem;
-  border: 1px solid rgba(20, 20, 20, 0.12);
+  padding: 0.35rem 0 0.3rem;
+  border: 0;
+  border-bottom: 1px solid transparent;
   background: transparent;
   font-family: var(--font-sans, "Jost", sans-serif);
-  font-size: 0.6rem;
-  letter-spacing: 0.1em;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #6e6e6e;
+  color: #9a9a9a;
   cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .order__pill input {
@@ -1326,8 +1340,8 @@ body:has(.order--checkout) .cart-scrim {
 }
 
 .order__pill.is-on {
-  border-color: #b31f24;
-  color: #b31f24;
+  border-bottom-color: #141414;
+  color: #141414;
   background: transparent;
 }
 
@@ -1495,7 +1509,7 @@ body:has(.order--checkout) .cart-scrim {
   }
 
   .order__mobile-steps {
-    display: flex;
+    display: none;
     gap: 0.85rem;
     margin: 0 0 0.85rem;
     font-family: "Jost", "Helvetica Neue", Helvetica, sans-serif;
@@ -1765,8 +1779,8 @@ body:has(.order--checkout) .cart-scrim {
 
 .order__field--message textarea {
   width: 100%;
-  min-height: 5.5rem;
-  resize: vertical;
+  min-height: 3.2rem;
+  resize: none;
   border: 0;
   border-bottom: 1px solid rgba(20, 20, 20, 0.14);
   background: transparent;
@@ -1787,7 +1801,7 @@ body:has(.order--checkout) .cart-scrim {
 
 .order__field--message textarea:focus {
   outline: none;
-  border-bottom-color: #b31f24;
+  border-bottom-color: #141414;
 }
 
 .order__gift-toggle {
@@ -1823,13 +1837,13 @@ body:has(.order--checkout) .cart-scrim {
 }
 
 .order__gift-toggle input:checked {
-  border-color: #b31f24;
-  background: #b31f24;
+  border-color: #141414;
+  background: #141414;
   box-shadow: inset 0 0 0 2px #fff;
 }
 
 .order__gift-toggle input:focus-visible {
-  outline: 1px solid #b31f24;
+  outline: 1px solid #141414;
   outline-offset: 2px;
 }
 
@@ -1863,7 +1877,7 @@ body:has(.order--checkout) .cart-scrim {
 
 .order__addr-row input:focus {
   outline: none;
-  border-bottom-color: #b31f24;
+  border-bottom-color: #141414;
 }
 
 .order__locate {
@@ -1872,15 +1886,15 @@ body:has(.order--checkout) .cart-scrim {
   height: 2.1rem;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(20, 20, 20, 0.12);
-  background: #fff;
-  color: #b31f24;
+  border: 0;
+  background: transparent;
+  color: #141414;
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .order__locate:hover:not(:disabled) {
-  border-color: #b31f24;
+  color: #b31f24;
 }
 
 .order__locate:disabled {
@@ -1975,26 +1989,23 @@ body:has(.order--checkout) .cart-scrim {
 }
 
 .order__party {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  border-bottom: 1px solid rgba(20, 20, 20, 0.1);
+  display: flex;
+  gap: 1.6rem;
 }
 
 .order__party-opt {
-  display: grid;
-  place-items: center;
-  padding: 0.65rem 0.4rem 0.7rem;
+  display: inline-block;
+  padding: 0.3rem 0 0.35rem;
   border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  border-bottom: 1px solid transparent;
   background: transparent;
   font-family: var(--font-sans, "Jost", sans-serif);
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #8a8a8a;
+  color: #9a9a9a;
   cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .order__party-opt input {
@@ -2005,7 +2016,7 @@ body:has(.order--checkout) .cart-scrim {
 
 .order__party-opt.is-on {
   color: #141414;
-  border-bottom-color: #b31f24;
+  border-bottom-color: #141414;
   background: transparent;
 }
 
@@ -2029,9 +2040,9 @@ body:has(.order--checkout) .cart-scrim {
 }
 
 .order--desk .order__pay-panel {
-  background: #fff;
-  border: 1px solid rgba(20, 20, 20, 0.06);
-  padding: 1rem 1.05rem 1.1rem;
+  background: transparent;
+  border: 0;
+  padding: 0.25rem 0 1.1rem;
 }
 
 .order--desk .quote-a4 {
@@ -2792,7 +2803,7 @@ body:has(.order--checkout) .cart-scrim {
 .order__field input:focus,
 .order__phone .PhoneInputInput:focus {
   outline: none;
-  border-bottom-color: #b31f24;
+  border-bottom-color: #141414;
 }
 
 .order__phone {
