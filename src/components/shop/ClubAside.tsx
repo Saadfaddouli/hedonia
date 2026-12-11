@@ -51,8 +51,7 @@ export default function ClubAside({ lang, open, onClose }: Props) {
       </div>
       <div className="nl-aside__body nl-aside__body--club">
         <h2 className="nl-aside__title">{t.clubAsideTitle}</h2>
-        <p className="nl-aside__line">{t.clubAsideLine}</p>
-        <a className="nl-aside__cta" href={href}>
+        <a className="club__link nl-aside__cta" href={href}>
           {hasCard ? c.seeCard : t.clubAsk}
         </a>
       </div>
