@@ -1,0 +1,82 @@
+{
+  "handle": "hedoniaepiceriefine",
+  "items": [
+    {
+      "id": "s01",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s01.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s01.webp",
+      "duration": 8.6
+    },
+    {
+      "id": "s02",
+      "type": "image",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s02.webp",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s02.webp",
+      "duration": 5
+    },
+    {
+      "id": "s03",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s03.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s03.webp",
+      "duration": 10.15
+    },
+    {
+      "id": "s04",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s04.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s04.webp",
+      "duration": 60
+    },
+    {
+      "id": "s05",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s05.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s05.webp",
+      "duration": 6.73
+    },
+    {
+      "id": "s06",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s06.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s06.webp",
+      "duration": 7.03
+    },
+    {
+      "id": "s07",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s07.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s07.webp",
+      "duration": 8.17
+    },
+    {
+      "id": "s08",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s08.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s08.webp",
+      "duration": 5
+    },
+    {
+      "id": "s09",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s09.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s09.webp",
+      "duration": 15.79
+    },
+    {
+      "id": "s10",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s10.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s10.webp",
+      "duration": 20.3
+    },
+    {
+      "id": "s11",
+      "type": "video",
+      "src": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s11.mp4",
+      "poster": "https://wutbydyafovxpwlpoyfx.supabase.co/storage/v1/object/public/hedonia-stories/stories/s11.webp",
+      "duration": 31.81
+    }
+  ]
+}

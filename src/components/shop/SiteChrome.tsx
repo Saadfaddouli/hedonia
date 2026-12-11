@@ -12,6 +12,7 @@ import { AuthProvider } from '../../lib/auth/AuthProvider';
 import CartDrawer from './CartDrawer';
 
 const ClubAside = lazy(() => import('./ClubAside'));
+const StoriesPip = lazy(() => import('../stories/StoriesPip'));
 
 type Props = {
   lang: Lang;
@@ -309,6 +310,9 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
         </header>
       </div>
       <CartDrawer lang={lang} />
+      <Suspense fallback={null}>
+        <StoriesPip lang={lang} />
+      </Suspense>
       {clubOpen ? (
         <Suspense fallback={null}>
           <ClubAside lang={lang} open={clubOpen} onClose={() => setClubOpen(false)} />
