@@ -32,6 +32,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
   const [desktopLens, setDesktopLens] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const imgWrapRef = useRef<HTMLDivElement>(null);
+  const slidesRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef(0);
   const posRef = useRef({ x: 50, y: 50 });
   const current = list[active] || list[0];
@@ -203,7 +204,7 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
               </div>
             </div>
           ) : (
-            <div className="pdp__slides" role="group" aria-label={alt} onScroll={onSlides}>
+            <div ref={slidesRef} className="pdp__slides" role="group" aria-label={alt} onScroll={onSlides}>
               {list.map((src, i) => {
                 const sv = imageVariants(src);
                 return (
@@ -232,18 +233,14 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
             </div>
           )}
           {!desktopLens ? (
-            <button type="button" className="pdp__zoom-chip" aria-label={openLabel} onClick={openZoom}>
-              {openLabel}
+            <button type="button" className="pdp__zoom-chip" aria-label={openLabel} title={openLabel} onClick={openZoom}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.25" />
+                <path d="M15.2 15.2 20.5 20.5M10.5 7.75v5.5M7.75 10.5h5.5" />
+              </svg>
             </button>
           ) : null}
         </div>
-        {!desktopLens && list.length > 1 ? (
-          <div className="pdp__dots" aria-hidden="true">
-            {list.map((src, i) => (
-              <span key={src} className={i === active ? 'is-on' : undefined} />
-            ))}
-          </div>
-        ) : null}
         {list.length > 1 ? (
           <div className="pdp__thumbs" role="tablist" aria-label={lang === 'en' ? 'Views' : 'Vues'}>
             {list.map((src, i) => {
@@ -255,7 +252,11 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
                   role="tab"
                   aria-selected={i === active}
                   className={`pdp__thumb${i === active ? ' is-on' : ''}`}
-                  onClick={() => setActive(i)}
+                  onClick={() => {
+                    setActive(i);
+                    const track = slidesRef.current;
+                    if (track) track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+                  }}
                 >
                   <picture>
                     <source srcSet={tv.avif} type="image/avif" />
