@@ -446,6 +446,9 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReceiptView | null>(null);
   const [mobileStep, setMobileStep] = useState<'info' | 'doc'>('info');
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetStep, setSheetStep] = useState<'receive' | 'pay'>('receive');
+  const [sheetLoading, setSheetLoading] = useState(false);
   const [clubBusy, setClubBusy] = useState(false);
   const [clubDone, setClubDone] = useState(false);
   const [clubErr, setClubErr] = useState<string | null>(null);
@@ -476,6 +479,15 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
       window.clearTimeout(id);
     };
   }, [fulfillment, lines]);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) setSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheetOpen, busy]);
 
   const subtotal = cartTotalMad(lines);
   const deliveryFee = fulfillment === 'parcel' ? (parcel?.fee_mad ?? PARCEL_FEE_MAD) : 0;
@@ -559,20 +571,24 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     window.setTimeout(done, 1500);
   }
 
-  function validateDraft(): string | null {
-    const contactName = name.trim();
-    if (contactName.length < 2) return t.needName;
+  function validateContact(): string | null {
+    if (party === 'company' && company.trim().length < 2) return t.needCompany;
+    if (name.trim().length < 2) return t.needName;
     if (!tel || !isValidPhoneNumber(tel)) return t.needPhone;
-    if (needsPlace && address.trim().length < 4) return t.needAddress;
     if (isGift) {
       if (recipientName.trim().length < 2) return t.needRecipient;
       if (recipientPhone && !isValidPhoneNumber(recipientPhone)) return t.needRecipientPhone;
     }
-    if (party === 'company') {
-      if (company.trim().length < 2) return t.needCompany;
-      if (!isIceValid(ice)) return t.needIceFormat;
-      if (!poFile) return t.needPo;
-    }
+    return null;
+  }
+
+  function validateReceive(): string | null {
+    if (needsPlace && address.trim().length < 4) return t.needAddress;
+    return null;
+  }
+
+  function validatePay(): string | null {
+    if (party === 'company' && iceDigits.length > 0 && !isIceValid(ice)) return t.needIceFormat;
     return null;
   }
 
@@ -582,26 +598,57 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function goReview() {
-    const err = validateDraft();
+  function openSheet(e?: FormEvent) {
+    e?.preventDefault();
+    const err = validateContact();
+    if (err) {
+      setError(err);
+      setMobileStep('info');
+      return;
+    }
+    setError(null);
+    setSheetStep('receive');
+    setSheetOpen(true);
+    setSheetLoading(true);
+    window.setTimeout(() => setSheetLoading(false), 420);
+  }
+
+  function closeSheet() {
+    if (busy) return;
+    setSheetOpen(false);
+    setError(null);
+  }
+
+  function nextFromReceive() {
+    const err = validateReceive();
     if (err) {
       setError(err);
       return;
     }
     setError(null);
-    setMobileStep('doc');
-    scrollCheckoutTop();
+    setSheetStep('pay');
   }
 
-  async function onConfirm(e: FormEvent) {
-    e.preventDefault();
+  async function onConfirm() {
     if (busy || !lines.length) return;
     setError(null);
 
-    const err = validateDraft();
-    if (err) {
-      setError(err);
+    const contactErr = validateContact();
+    if (contactErr) {
+      setSheetOpen(false);
+      setError(contactErr);
       setMobileStep('info');
+      return;
+    }
+    const receiveErr = validateReceive();
+    if (receiveErr) {
+      setSheetStep('receive');
+      setError(receiveErr);
+      return;
+    }
+    const payErr = validatePay();
+    if (payErr) {
+      setError(payErr);
       return;
     }
 
@@ -625,7 +672,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
         party,
         contactName,
         companyName: party === 'company' ? company.trim() : '',
-        ice: party === 'company' ? iceDigits : '',
+        ice: party === 'company' && iceDigits ? iceDigits : '',
         wantInvoice: party === 'company',
         phone: tel,
         placeMode: fulfillment === 'pickup' ? 'shop' : useGeo ? 'geo' : 'address',
@@ -661,6 +708,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
         giftTo: isGift ? recipientName.trim() : '',
       });
       setClubDone(readClubJoined());
+      setSheetOpen(false);
       clear();
     } catch (err) {
       setError(err instanceof Error ? err.message : t.sendFail);
@@ -838,11 +886,6 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
           </nav>
         </header>
 
-        <p className="order__mobile-steps" aria-hidden={mobileStep !== 'info' && mobileStep !== 'doc'}>
-          <span className={mobileStep === 'info' ? 'is-on' : 'is-done'}>1 · {t.orderContact}</span>
-          <span className={mobileStep === 'doc' ? 'is-on' : ''}>2 · {t.orderReview}</span>
-        </p>
-
         <div className="order__desk-split">
           <div className="order__pay-quote" ref={quoteWrapRef}>
             <QuoteSheet
@@ -873,7 +916,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
             />
           </div>
 
-          <form className="order__pay-panel" onSubmit={onConfirm}>
+          <form className="order__pay-panel" onSubmit={openSheet} noValidate>
             <div className="order__party" role="radiogroup" aria-label={t.forWhom}>
               {(
                 [
@@ -890,8 +933,9 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                     onChange={() => {
                       setParty(value);
                       setPaymentMethod(value === 'company' ? 'transfer' : 'onsite');
+                      setError(null);
                       if (value === 'company') {
-                        setName('');
+                        setGift(false);
                         setCardMessage('');
                       }
                     }}
@@ -901,39 +945,39 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               ))}
             </div>
 
+            <button
+              type="button"
+              className="order__quote-peek"
+              onClick={() => {
+                setMobileStep('doc');
+                scrollCheckoutTop();
+              }}
+            >
+              <span>
+                {party === 'company' ? t.quoteTitle : t.orderTitle} · {quoteRef}
+              </span>
+              <strong>{checkoutMoney.mad(total)}</strong>
+            </button>
+
             <div className="order__fields order__fields--desk">
               {party === 'company' ? (
-                <>
-                  <label className="order__field">
-                    <span className="sr-only">{t.fieldCompany}</span>
-                    <input value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" placeholder={t.fieldCompany} />
-                  </label>
-                  <label className={`order__field${iceSoftInvalid ? ' is-invalid' : ''}`}>
-                    <span className="sr-only">{t.fieldIce}</span>
-                    <input
-                      value={ice}
-                      inputMode="numeric"
-                      maxLength={ICE_DIGITS + 4}
-                      onChange={(e) => setIce(onlyDigits(e.target.value).slice(0, ICE_DIGITS))}
-                      placeholder={`${t.fieldIce} · ${ICE_DIGITS} chiffres`}
-                    />
-                    {iceSoftInvalid ? <em className="order__field-hint">{t.needIceFormat}</em> : null}
-                  </label>
-                </>
+                <label className="order__field order__float">
+                  <input
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    autoComplete="organization"
+                    placeholder=" "
+                  />
+                  <span>{t.fieldCompany}</span>
+                </label>
               ) : null}
 
-              <label className="order__field">
-                <span className="sr-only">{party === 'company' ? t.orderContact : t.fieldName}</span>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoComplete="name"
-                  placeholder={party === 'company' ? t.orderContact : t.fieldName}
-                />
+              <label className="order__field order__float">
+                <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder=" " />
+                <span>{t.fieldName}</span>
               </label>
 
-              <label className="order__field">
-                <span className="sr-only">{t.fieldPhone}</span>
+              <label className="order__field order__float is-fixed">
                 <PhoneInput
                   international
                   defaultCountry="MA"
@@ -942,68 +986,8 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                   onChange={setPhone}
                   className="order__phone"
                 />
+                <span>{t.fieldPhone}</span>
               </label>
-
-              {needsPlace ? (
-                <div className="order__field order__field--addr">
-                  <span className="sr-only">{t.fieldAddress}</span>
-                  <div className="order__addr-row">
-                    <input
-                      value={address}
-                      onChange={(e) => {
-                        setAddress(e.target.value);
-                        setGeo(null);
-                      }}
-                      autoComplete="street-address"
-                      placeholder={t.fieldAddress}
-                    />
-                    <button
-                      type="button"
-                      className="order__locate"
-                      onClick={() => void locateMe()}
-                      disabled={geoBusy}
-                      aria-label={t.useLocation}
-                      title={t.useLocation}
-                    >
-                      <IconPin />
-                    </button>
-                  </div>
-                  {geo ? (
-                    <div className="order__geo">
-                      <div className="order__geo-map">
-                        {mapSrc ? (
-                          <iframe
-                            src={mapSrc}
-                            title={geo.label}
-                            loading="lazy"
-                            referrerPolicy="no-referrer-when-downgrade"
-                          />
-                        ) : null}
-                      </div>
-                      <div className="order__geo-route">
-                        <img
-                          className="order__geo-logo"
-                          src="/images/hedonia-Logo.png"
-                          alt=""
-                          width={28}
-                          height={28}
-                        />
-                        <span className="order__geo-arrow" aria-hidden="true">
-                          →
-                        </span>
-                        <div className="order__geo-to">
-                          <p>{geo.label}</p>
-                          <p className="order__geo-km">{kmLabel} km</p>
-                        </div>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="order__hint order__hint--inline">
-                  {ENTITY.street} · {ENTITY.locality}
-                </p>
-              )}
 
               {party === 'person' ? (
                 <label className="order__gift-toggle">
@@ -1014,25 +998,33 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
 
               {isGift ? (
                 <>
-                  <label className="order__field">
-                    <span className="sr-only">{t.giftRecipient}</span>
+                  <label className="order__field order__float">
                     <input
                       value={recipientName}
                       onChange={(e) => setRecipientName(e.target.value)}
                       autoComplete="off"
-                      placeholder={t.giftRecipient}
+                      placeholder=" "
                     />
+                    <span>{t.giftRecipient}</span>
                   </label>
-                  <label className="order__field">
-                    <span className="sr-only">{t.giftRecipientPhone}</span>
+                  <label className="order__field order__float is-fixed">
                     <PhoneInput
                       international
                       defaultCountry="MA"
                       countryCallingCodeEditable={false}
                       value={recipientPhone}
                       onChange={setRecipientPhone}
-                      placeholder={t.giftRecipientPhone}
                       className="order__phone"
+                    />
+                    <span>{t.giftRecipientPhone}</span>
+                  </label>
+                  <label className="order__field order__field--message">
+                    <span className="sr-only">{t.fieldMessage}</span>
+                    <textarea
+                      value={cardMessage}
+                      onChange={(e) => setCardMessage(e.target.value)}
+                      placeholder={t.fieldMessageHint}
+                      rows={2}
                     />
                   </label>
                   <label className="order__gift-toggle order__gift-toggle--sub">
@@ -1041,95 +1033,215 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                   </label>
                 </>
               ) : null}
-
-              {party === 'person' ? (
-                <label className="order__field order__field--message">
-                  <span className="sr-only">{t.fieldMessage}</span>
-                  <textarea
-                    value={cardMessage}
-                    onChange={(e) => setCardMessage(e.target.value)}
-                    placeholder={t.fieldMessageHint}
-                    rows={2}
-                  />
-                </label>
-              ) : (
-                <label className="order__field order__field--file">
-                  <span>
-                    {t.poUpload}
-                    <i aria-hidden="true"> *</i>
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf,image/jpeg,image/png,image/webp"
-                    onChange={(e) => setPoFile(e.target.files?.[0] || null)}
-                    required
-                  />
-                  <em>{poFile ? poFile.name : t.poUploadHint}</em>
-                  <p className="order__po-hint">
-                    {t.poHint.replace('{ref}', quoteRef).replace('{total}', checkoutMoney.mad(total))}
-                  </p>
-                </label>
-              )}
             </div>
 
-            <p className="order__pilltitle">{t.receive}</p>
-            <div className="order__pillrow" role="radiogroup" aria-label={t.receive}>
-              {(
-                [
-                  ['courier', t.modeCourier],
-                  ['pickup', t.modePickup],
-                  ['parcel', t.modeParcel],
-                ] as const
-              ).map(([value, label]) => (
-                <label key={value} className={`order__pill${fulfillment === value ? ' is-on' : ''}`}>
-                  <input
-                    type="radio"
-                    name="fulfillment"
-                    value={value}
-                    checked={fulfillment === value}
-                    onChange={() => setFulfillment(value)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
+            {error && !sheetOpen ? <p className="order__err">{error}</p> : null}
 
-            <p className="order__pilltitle">{t.payHow}</p>
-            <div className="order__pillrow" role="radiogroup" aria-label={t.payHow}>
-              {payOptions(t).map(([value, full, short]) => {
-                const Icon = PAY_ICONS[value];
-                return (
-                  <label
-                    key={value}
-                    className={`order__pill order__pill--pay${paymentMethod === value ? ' is-on' : ''}`}
-                    title={full}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      value={value}
-                      checked={paymentMethod === value}
-                      onChange={() => setPaymentMethod(value)}
-                    />
-                    <Icon />
-                    {short}
-                  </label>
-                );
-              })}
-            </div>
-
-            {error ? <p className="order__err">{error}</p> : null}
-
-            <button className="order__go order__go--desktop" type="submit" disabled={busy}>
-              {busy ? t.sending : t.confirm}
-            </button>
-
-            <button className="order__go order__go--mobile-next" type="button" onClick={goReview}>
-              {t.orderNext}
+            <button className="order__go order__go--next" type="submit">
+              {t.goOn}
               <IconNext />
             </button>
           </form>
         </div>
+
+        {sheetOpen ? (
+          <div
+            className="order__sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label={sheetStep === 'receive' ? t.receive : t.payHow}
+          >
+            <button type="button" className="order__sheet-scrim" tabIndex={-1} aria-hidden="true" onClick={closeSheet} />
+            <div className="order__sheet-panel">
+              <header className="order__sheet-head">
+                {sheetStep === 'pay' && !busy && !sheetLoading ? (
+                  <button
+                    type="button"
+                    className="order__text-btn"
+                    onClick={() => {
+                      setError(null);
+                      setSheetStep('receive');
+                    }}
+                  >
+                    ← {t.orderBackStep}
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <button type="button" className="order__sheet-x" aria-label="×" onClick={closeSheet} disabled={busy}>
+                  ×
+                </button>
+              </header>
+
+              {sheetLoading || busy ? (
+                <div className="order__sheet-load" role="status">
+                  <span className="order__spin" aria-hidden="true" />
+                  <p>{busy ? t.sending : t.sheetLoading}</p>
+                </div>
+              ) : sheetStep === 'receive' ? (
+                <div className="order__sheet-body" key="receive">
+                  <h2 className="order__sheet-title">{t.receive}</h2>
+                  <div className="order__choices" role="radiogroup" aria-label={t.receive}>
+                    {(
+                      [
+                        ['courier', t.modeCourierFull, t.courierRow],
+                        ['pickup', t.modePickupFull, `${ENTITY.street} · ${ENTITY.locality}`],
+                        [
+                          'parcel',
+                          t.modeParcelFull,
+                          t.parcelRow.replace('{amount}', checkoutMoney.mad(parcel?.fee_mad ?? PARCEL_FEE_MAD)),
+                        ],
+                      ] as const
+                    ).map(([value, title, hint]) => (
+                      <label key={value} className={`order__choice${fulfillment === value ? ' is-on' : ''}`}>
+                        <input
+                          type="radio"
+                          name="fulfillment"
+                          value={value}
+                          checked={fulfillment === value}
+                          onChange={() => {
+                            setFulfillment(value);
+                            setError(null);
+                          }}
+                        />
+                        <span className="order__choice-txt">
+                          <strong>{title}</strong>
+                          <em>{hint}</em>
+                        </span>
+                        <span className="order__choice-dot" aria-hidden="true" />
+                      </label>
+                    ))}
+                  </div>
+
+                  {needsPlace ? (
+                    <>
+                      <label className="order__field order__float order__float--addr">
+                        <div className="order__addr-row">
+                          <input
+                            value={address}
+                            onChange={(e) => {
+                              setAddress(e.target.value);
+                              setGeo(null);
+                            }}
+                            autoComplete="street-address"
+                            placeholder=" "
+                          />
+                          <span>{t.fieldAddress}</span>
+                          <button
+                            type="button"
+                            className="order__locate"
+                            onClick={() => void locateMe()}
+                            disabled={geoBusy}
+                            aria-label={t.useLocation}
+                            title={t.useLocation}
+                          >
+                            <IconPin />
+                          </button>
+                        </div>
+                      </label>
+                      {geo ? (
+                        <div className="order__geo">
+                          <div className="order__geo-map">
+                            {mapSrc ? (
+                              <iframe
+                                src={mapSrc}
+                                title={geo.label}
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                              />
+                            ) : null}
+                          </div>
+                          <div className="order__geo-route">
+                            <img className="order__geo-logo" src="/images/hedonia-Logo.png" alt="" width={28} height={28} />
+                            <span className="order__geo-arrow" aria-hidden="true">
+                              →
+                            </span>
+                            <div className="order__geo-to">
+                              <p>{geo.label}</p>
+                              <p className="order__geo-km">{kmLabel} km</p>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="order__sheet-body" key="pay">
+                  <h2 className="order__sheet-title">{t.payHow}</h2>
+                  <div className="order__choices" role="radiogroup" aria-label={t.payHow}>
+                    {(
+                      [
+                        ['onsite', t.payOnsiteHint, t.payOnsiteRow],
+                        ['cheque', t.payCheque, t.payChequeHint],
+                        ['transfer', t.payTransfer, t.payTransferHint],
+                      ] as const
+                    ).map(([value, title, hint]) => {
+                      const Icon = PAY_ICONS[value];
+                      return (
+                        <label key={value} className={`order__choice${paymentMethod === value ? ' is-on' : ''}`}>
+                          <input
+                            type="radio"
+                            name="payment"
+                            value={value}
+                            checked={paymentMethod === value}
+                            onChange={() => setPaymentMethod(value)}
+                          />
+                          <Icon />
+                          <span className="order__choice-txt">
+                            <strong>{title}</strong>
+                            <em>{hint}</em>
+                          </span>
+                          <span className="order__choice-dot" aria-hidden="true" />
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  {party === 'company' ? (
+                    <>
+                      <label className={`order__field order__float${iceSoftInvalid ? ' is-invalid' : ''}`}>
+                        <input
+                          value={ice}
+                          inputMode="numeric"
+                          maxLength={ICE_DIGITS + 4}
+                          onChange={(e) => setIce(onlyDigits(e.target.value).slice(0, ICE_DIGITS))}
+                          placeholder=" "
+                        />
+                        <span>{t.fieldIceOpt}</span>
+                      </label>
+                      <label className="order__field order__field--file">
+                        <input
+                          type="file"
+                          accept=".pdf,image/jpeg,image/png,image/webp"
+                          onChange={(e) => setPoFile(e.target.files?.[0] || null)}
+                        />
+                        <em>{poFile ? poFile.name : t.poOptional}</em>
+                      </label>
+                    </>
+                  ) : null}
+                </div>
+              )}
+
+              {!sheetLoading && !busy ? (
+                <footer className="order__sheet-foot">
+                  {error ? <p className="order__err">{error}</p> : null}
+                  <p className="order__sheet-total">
+                    <span>{t.totalTtc}</span>
+                    <strong>{checkoutMoney.mad(total)}</strong>
+                  </p>
+                  <button
+                    type="button"
+                    className="order__go order__go--dark"
+                    onClick={sheetStep === 'receive' ? nextFromReceive : () => void onConfirm()}
+                  >
+                    {sheetStep === 'receive' ? t.goOn : t.confirm}
+                  </button>
+                </footer>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
 
         <div className="order__mobile-bar" role="navigation" aria-label={t.orderReview}>
           {mobileStep === 'doc' ? (
@@ -1144,16 +1256,8 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               >
                 ← {t.orderBackStep}
               </button>
-              <button
-                type="button"
-                className="order__go order__go--inline"
-                disabled={busy}
-                onClick={() => {
-                  const form = document.querySelector('.order__pay-panel') as HTMLFormElement | null;
-                  form?.requestSubmit();
-                }}
-              >
-                {busy ? t.sending : t.confirm}
+              <button type="button" className="order__go order__go--inline" onClick={() => openSheet()}>
+                {t.goOn}
               </button>
             </>
           ) : null}
