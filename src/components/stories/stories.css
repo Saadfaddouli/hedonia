@@ -2,7 +2,7 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: fixed;
   right: max(14px, env(safe-area-inset-right));
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  bottom: calc(40px + env(safe-area-inset-bottom));
   z-index: 35;
   width: 74px;
   aspect-ratio: 9 / 16;
@@ -138,6 +138,50 @@
   stroke-linecap: round;
 }
 
+.hd-pip__tag {
+  position: absolute;
+  top: calc(100% - 11px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.hd-pip.is-in .hd-pip__tag {
+  animation: hd-pip-fade 0.5s 0.9s ease both;
+}
+
+.hd-pip__ig {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--hedonia-red, #b31f24);
+  color: #fff;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.hd-pip__ig svg {
+  width: 12px;
+  height: 12px;
+}
+
+.hd-pip__now {
+  font-family: var(--font-sans, "Jost", sans-serif);
+  font-size: 0.54rem;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hedonia-ink, #1a1a1a);
+}
+
 @media (hover: hover) {
   .hd-pip__x {
     opacity: 0;
@@ -158,7 +202,7 @@
   body:has(.visit) .hd-pip {
     right: auto;
     left: 30px;
-    bottom: 30px;
+    bottom: 52px;
   }
 
   body:has(.visit) .hd-pip__x {
@@ -428,6 +472,7 @@
   .hd-pip.is-in .hd-pip__face,
   .hd-pip.is-in .hd-pip__face > *,
   .hd-pip.is-in .hd-pip__x,
+  .hd-pip.is-in .hd-pip__tag,
   .hd-sv__cta {
     animation: none;
   }

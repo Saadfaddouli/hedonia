@@ -14,9 +14,9 @@ export type Story = {
 export const STORIES = data.items as Story[];
 
 export const STORY_COPY = {
-  fr: { brand: 'Hédonia Épicerie Fine', open: 'Voir les stories Hédonia', hide: 'Masquer les stories', close: 'Fermer', sound: 'Son', prev: 'Story précédente', next: 'Story suivante' },
-  en: { brand: 'Hedonia Fine Grocery', open: 'Watch Hedonia stories', hide: 'Hide stories', close: 'Close', sound: 'Sound', prev: 'Previous story', next: 'Next story' },
-  es: { brand: 'Hedonia Ultramarinos Finos', open: 'Ver las stories de Hedonia', hide: 'Ocultar stories', close: 'Cerrar', sound: 'Sonido', prev: 'Story anterior', next: 'Story siguiente' },
+  fr: { brand: 'Hédonia Épicerie Fine', now: 'En ce moment', open: 'Voir les stories Hédonia', hide: 'Masquer les stories', close: 'Fermer', sound: 'Son', prev: 'Story précédente', next: 'Story suivante' },
+  en: { brand: 'Hedonia Fine Grocery', now: 'Right now', open: 'Watch Hedonia stories', hide: 'Hide stories', close: 'Close', sound: 'Sound', prev: 'Previous story', next: 'Next story' },
+  es: { brand: 'Hedonia Ultramarinos Finos', now: 'Ahora', open: 'Ver las stories de Hedonia', hide: 'Ocultar stories', close: 'Cerrar', sound: 'Sonido', prev: 'Story anterior', next: 'Story siguiente' },
 } as const;
 
 type ViewerComponent = (typeof import('./StoryViewer'))['default'];
@@ -80,6 +80,11 @@ export default function StoriesPip({ lang }: { lang: Lang }) {
 
   if (!ready) return null;
   const StoryViewer = viewer;
+  const openViewer = () => {
+    const start = allSeen ? 0 : firstUnseen;
+    if (viewer) setOpen({ start });
+    else void loadViewer().then(() => setOpen({ start }));
+  };
 
   return (
     <>
@@ -92,11 +97,7 @@ export default function StoriesPip({ lang }: { lang: Lang }) {
           aria-haspopup="dialog"
           onPointerEnter={() => void loadViewer()}
           onFocus={() => void loadViewer()}
-          onClick={() => {
-            const start = allSeen ? 0 : firstUnseen;
-            if (viewer) setOpen({ start });
-            else void loadViewer().then(() => setOpen({ start }));
-          }}
+          onClick={openViewer}
         >
           {live && preview.type === 'video' ? (
             <video
@@ -113,6 +114,16 @@ export default function StoriesPip({ lang }: { lang: Lang }) {
           ) : (
             <img src={preview.poster} alt="" aria-hidden="true" decoding="async" />
           )}
+        </button>
+        <button type="button" className="hd-pip__tag" tabIndex={-1} aria-hidden="true" onClick={openViewer}>
+          <span className="hd-pip__ig">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="1.8" />
+              <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
+              <circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" />
+            </svg>
+          </span>
+          <span className="hd-pip__now">{t.now}</span>
         </button>
         <button
           type="button"
