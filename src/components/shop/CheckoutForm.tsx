@@ -16,13 +16,9 @@ import {
   type Party,
   type PaymentMethod,
 } from '../../lib/submitOrder';
-import {
-  clubOfferLive,
-  joinLoyaltyClub,
-  markClubJoined,
-  readClubJoined,
-  rememberClubPhone,
-} from '../../lib/loyalty';
+import { rememberClubPhone } from '../../lib/loyalty';
+import { trackOrder, watchOrder, type TrackedOrder } from '../../lib/orderTrack';
+import OrderTracker from './OrderTracker';
 
 const TVA_RATE = 0.2;
 const PARCEL_FEE_MAD = 50;
@@ -44,6 +40,7 @@ type ReceiptView = {
   deliveryFee: number;
   deliveryPending: boolean;
   giftTo: string;
+  fulfillment: Fulfillment;
 };
 
 type GeoSpot = {
@@ -489,9 +486,23 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const [sheetStep, setSheetStep] = useState<'receive' | 'pay'>('receive');
   const [sheetLoading, setSheetLoading] = useState(false);
   const [poDrag, setPoDrag] = useState(false);
-  const [clubBusy, setClubBusy] = useState(false);
-  const [clubDone, setClubDone] = useState(false);
-  const [clubErr, setClubErr] = useState<string | null>(null);
+  const [trackId, setTrackId] = useState<string | null>(null);
+  const [tracked, setTracked] = useState<TrackedOrder | null>(null);
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('suivi');
+    if (id && /^[0-9a-f-]{36}$/i.test(id)) setTrackId(id);
+  }, []);
+
+  useEffect(() => {
+    if (!trackId) return;
+    void trackOrder(trackId)
+      .then(setTracked)
+      .catch(() => {
+        if (!receipt) setTrackId(null);
+      });
+    return watchOrder(trackId, setTracked);
+  }, [trackId]);
 
   useEffect(() => {
     setOpen(false);
@@ -750,8 +761,12 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
         deliveryFee: Number(result.delivery_fee_mad ?? deliveryFee) || 0,
         deliveryPending: Boolean(result.fee_pending),
         giftTo: isGift ? recipientName.trim() : '',
+        fulfillment,
       });
-      setClubDone(readClubJoined());
+      setTrackId(result.id);
+      const url = new URL(window.location.href);
+      url.searchParams.set('suivi', result.id);
+      window.history.replaceState(null, '', url);
       setSheetOpen(false);
       clear();
     } catch (err) {
@@ -761,55 +776,54 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     }
   }
 
-  async function activateClub() {
-    if (!receipt || clubBusy || clubDone) return;
-    setClubErr(null);
-    setClubBusy(true);
-    try {
-      await joinLoyaltyClub({
-        phone: receipt.phone,
-        contactName: receipt.contactName,
-        lang,
-        source: 'checkout',
-        orderId: receipt.ref,
-      });
-      markClubJoined(receipt.phone);
-      setClubDone(true);
-    } catch {
-      setClubErr(t.sendFail);
-    } finally {
-      setClubBusy(false);
-    }
-  }
+  if (!ready || (trackId && !receipt && !tracked)) return <div className="order order--shell" aria-hidden />;
 
-  if (!ready) return <div className="order order--shell" aria-hidden />;
-
-  if (receipt) {
-    const showClub = Boolean(receipt.phone);
-    const callLine = t.orderDoneCall.replace('{phone}', receipt.phone);
+  if (trackId && (receipt || tracked)) {
+    const status = tracked?.status ?? 'received';
+    const mode = tracked?.fulfillment ?? receipt?.fulfillment ?? 'pickup';
+    const live = tracked?.lines ?? receipt?.lines.map((l) => ({ label: l.label, quantity: l.quantity, removed: false })) ?? [];
+    const totalMad = tracked ? Number(tracked.total_mad) : receipt?.totalMad ?? 0;
     return (
       <section className="order order--shell order--done order--checkout">
         <div className="order__checkout order__checkout--wide order__done-wrap">
-          <div className="order__success" role="status">
-            <p className="order__success-mark" aria-hidden="true">
-              ✓
+          <header className="order__done-head">
+            <p className="order__done-no">
+              {t.orderNo} <b>{tracked?.ref ?? '···'}</b>
             </p>
-            <h1>{t.orderDone}</h1>
-            <p className="order__success-call">{callLine}</p>
-            <p className="order__hint">
-              {t.orderRef} · {receipt.ref}
-            </p>
-            <div className="order__success-cta">
-              <button type="button" className="order__go order__go--dark" onClick={savePdf} disabled={pdfBusy}>
-                {pdfBusy ? t.savingPdf : t.orderPrint}
+            <h1>{t.orderDoneShort}</h1>
+            {receipt?.phone ? (
+              <p className="order__done-call">{t.orderDoneCallShort.replace('{phone}', receipt.phone)}</p>
+            ) : null}
+          </header>
+
+          <OrderTracker t={t} status={status} fulfillment={mode} />
+
+          <ul className="order__done-lines">
+            {live.map((l, i) => (
+              <li key={i} className={l.removed ? 'is-off' : undefined}>
+                <span>{l.label}</span>
+                <em>{l.removed ? t.trackUnavailable : `× ${l.quantity}`}</em>
+              </li>
+            ))}
+            <li className="order__done-total">
+              <span>Total TTC</span>
+              <b>{checkoutMoney.mad(totalMad)}</b>
+            </li>
+          </ul>
+
+          <div className="order__done-actions">
+            {receipt ? (
+              <button type="button" className="order__done-dl" onClick={savePdf} disabled={pdfBusy}>
+                <IconDownload /> {pdfBusy ? t.savingPdf : t.quoteTitle}
               </button>
-              <button type="button" className="order__go order__go--ghost" onClick={savePdf} disabled={pdfBusy}>
-                {t.orderDownload}
-              </button>
-            </div>
+            ) : null}
+            <a className="order__back" href={home}>
+              {t.catalogue}
+            </a>
           </div>
 
-          <div className="order__pay-quote" ref={quoteWrapRef}>
+          {receipt ? (
+          <div className="order__pay-quote order__done-quote" ref={quoteWrapRef}>
             <QuoteSheet
               lang={lang}
               lines={receipt.lines}
@@ -838,35 +852,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               onSavePdf={savePdf}
             />
           </div>
-
-          {showClub ? (
-            <div className="order__club">
-              <p className="order__club-k">{clubOfferLive() ? t.clubPostTitle : t.clubTeaser}</p>
-              <p className="order__club-line">{t.clubPostLine}</p>
-              <p className="order__club-tel">{receipt.phone}</p>
-              {clubDone ? (
-                <a className="order__club-ok" href={localePath(lang, '/club')}>
-                  {t.clubDone}
-                </a>
-              ) : (
-                <>
-                  {clubErr ? <p className="order__err">{clubErr}</p> : null}
-                  <button
-                    type="button"
-                    className="order__go order__go--club"
-                    disabled={clubBusy}
-                    onClick={() => void activateClub()}
-                  >
-                    {clubBusy ? t.sending : t.clubActivate}
-                  </button>
-                </>
-              )}
-            </div>
           ) : null}
-
-          <a className="order__back" href={home}>
-            {t.catalogue}
-          </a>
         </div>
       </section>
     );

@@ -1,4 +1,5 @@
 import type { LoyaltyCard } from './loyalty';
+import type { OrderStatus } from './orderTrack';
 
 /** Même session que le Studio 3D (PartnerAccess). */
 const PARTNER_KEY = 'hedonia.partner';
@@ -9,11 +10,16 @@ export type StaffLine = {
   unit_price_mad: number;
   package_label?: string | null;
   metadata?: { ref?: string; page_image?: string } | null;
+  removed?: boolean;
 };
 
 export type StaffOrder = {
   id: string;
   ref: string;
+  status: OrderStatus;
+  status_history: { status: OrderStatus; at: string; by?: string }[];
+  subtotal_mad: number;
+  purchase_order_path: string | null;
   name: string | null;
   company: string | null;
   phone: string;
@@ -60,9 +66,47 @@ async function rpc<T>(fn: string, payload: Record<string, unknown>): Promise<T> 
   return data as T;
 }
 
-export const staffCheck = (token: string) => rpc<{ ok: boolean }>('staff_check', { token });
+export const staffCheck = (token: string) => rpc<{ ok: boolean; id: string; who: string }>('staff_check', { token });
 
-export const staffOrders = (token: string) => rpc<StaffOrder[]>('staff_orders', { token });
+type RawOrder = Omit<StaffOrder, 'lines'> & { staff_lines: StaffLine[] };
+
+const withLines = ({ staff_lines, ...o }: RawOrder): StaffOrder => ({ ...o, lines: staff_lines || [] });
+
+export const staffOrders = (token: string) =>
+  rpc<RawOrder[]>('staff_orders', { token }).then((list) => (list || []).map(withLines));
+
+export const staffSetStatus = (token: string, orderId: string, status: OrderStatus) =>
+  rpc<{ status: OrderStatus }>('staff_set_status', { token, order_id: orderId, status });
+
+export const staffEditLine = (
+  token: string,
+  orderId: string,
+  index: number,
+  patch: { quantity?: number; removed?: boolean },
+) => rpc<{ total_mad: number }>('staff_edit_line', { token, order_id: orderId, index, ...patch });
+
+/** Broadcast `hedonia-staff` (sans PII) + présence équipe. */
+export function watchStaff(
+  who: string,
+  onOrder: (kind: 'insert' | 'update') => void,
+  onPresence: (names: string[]) => void,
+): () => void {
+  let dead = false;
+  let stop = () => {
+    dead = true;
+  };
+  void import('./supabase').then(({ supabase }) => {
+    if (!supabase || dead) return;
+    const ch = supabase.channel('hedonia-staff', { config: { presence: { key: who } } });
+    ch.on('broadcast', { event: 'order' }, ({ payload }) => onOrder(payload?.kind === 'insert' ? 'insert' : 'update'))
+      .on('presence', { event: 'sync' }, () => onPresence(Object.keys(ch.presenceState())))
+      .subscribe((s) => {
+        if (s === 'SUBSCRIBED') void ch.track({ at: Date.now() });
+      });
+    stop = () => void supabase.removeChannel(ch);
+  });
+  return () => stop();
+}
 
 export const staffMarkPaid = (token: string, orderId: string) =>
   rpc<{ paid: boolean; stamps: number; has_card: boolean }>('staff_mark_paid', { token, order_id: orderId });
