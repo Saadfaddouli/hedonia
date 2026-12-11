@@ -417,6 +417,11 @@
   width: auto;
 }
 
+body:has(.pdp) .site-header,
+body:has(.pdp) .site-header__find {
+  background: #fff;
+}
+
 /* Un seul pilote : ouverture live = header OFF. Pas de 2e flag (race is-brand-docked). */
 body:has(.boutique.is-opening) .site-header__brand {
   opacity: 0;
