@@ -82,6 +82,22 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
     return () => window.removeEventListener('scroll', close);
   }, []);
 
+  useEffect(() => {
+    if (!helpOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.('.site-topbar__help')) setHelpOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHelpOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [helpOpen]);
+
   return (
     <>
       <div className="site-chrome">
