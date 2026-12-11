@@ -7,11 +7,11 @@ export function plusOne(from: Element | null | undefined, count = 1) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const a = from.getBoundingClientRect();
-  const x0 = a.left + a.width / 2;
+  const x0 = a.right - Math.min(a.width / 2, 36);
   const y0 = a.top + a.height / 2;
   const cart = document.querySelector('.site-header__cart')?.getBoundingClientRect();
-  const dx = cart ? cart.left + cart.width / 2 - x0 : 0;
-  const dy = cart ? cart.top + cart.height / 2 - y0 : -Math.min(y0 - 36, 260);
+  const dx = 0;
+  const dy = (cart ? cart.top + cart.height / 2 : 48) - y0;
 
   const el = document.createElement('span');
   el.className = 'plus-one';
