@@ -5,7 +5,7 @@ import { CURRENCIES, type Currency } from '../../lib/currency';
 import { topbarCopy, ui } from '../../i18n/copy';
 import { localePath, type Lang } from '../../i18n/locale';
 import { HOUSE_BRANDS, brandPath } from '../../lib/brands';
-import { clubOfferLive, readClubJoined } from '../../lib/loyalty';
+import { readClubJoined } from '../../lib/loyalty';
 import { policyLinks } from '../../lib/policies';
 import type { SearchItem } from '../../lib/searchIndex';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
@@ -38,7 +38,6 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [clubOpen, setClubOpen] = useState(false);
   const [clubJoined, setClubJoined] = useState(false);
-  const clubLive = clubOfferLive();
 
   useEffect(() => {
     setClubJoined(readClubJoined());
@@ -62,9 +61,9 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
   }, [products, q]);
   const houseHref = localePath(lang, '/maison');
   const promos = useMemo(() => {
-    if (clubLive && !clubJoined) return bar.promos;
+    if (!clubJoined) return bar.promos;
     return bar.promos.filter((p) => p.action !== 'club');
-  }, [bar.promos, clubLive, clubJoined]);
+  }, [bar.promos, clubJoined]);
 
   useEffect(() => {
     setPromo(0);
@@ -108,7 +107,7 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
 
           {(() => {
             const line = promos[promo] || bar.promos[0];
-            if (line.action === 'club' && clubLive && !clubJoined) {
+            if (line.action === 'club' && !clubJoined) {
               return (
                 <button
                   type="button"

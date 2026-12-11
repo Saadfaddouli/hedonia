@@ -1,26 +1,12 @@
 import type { Lang } from '../i18n/locale';
 
-/** Offre active — une seule source de vérité. */
+/** Id historique (clé localStorage + offer_id en base) — aucune promo attachée. */
 export const CLUB_OFFER = {
   id: 'double-points-2026-12',
-  /** Fin de journée Maroc (UTC+1 hiver). */
-  endsAt: '2026-12-13T23:59:59+01:00',
-  multiplier: 2,
 } as const;
 
 const JOINED_KEY = `hedonia-club-joined:${CLUB_OFFER.id}`;
 const PHONE_KEY = 'hedonia-club-phone';
-
-export function clubOfferLive(now = new Date()) {
-  return now.getTime() <= new Date(CLUB_OFFER.endsAt).getTime();
-}
-
-export function clubEndsLabel(lang: Lang) {
-  return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-MA', {
-    day: '2-digit',
-    month: '2-digit',
-  }).format(new Date(CLUB_OFFER.endsAt));
-}
 
 export function readClubJoined(): boolean {
   try {
