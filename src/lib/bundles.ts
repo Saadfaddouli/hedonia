@@ -18,7 +18,8 @@ export const TRIO_CACHEMIRE: BundleDef = {
   id: 'trio-cachemire',
   slug: '/trio-cachemire',
   items: ['CC2', 'CC3', 'CC4'],
-  discount: 0.05,
+  /** 0.05 en attente de validation propriétaire : à 0, ni bandeau ni prix barré. */
+  discount: 0,
   collectionId: 'paisley-cachemire',
   image: '/catalogue/products/TRIO-CC-OPEN.jpg',
   openShots: {

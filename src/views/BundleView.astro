@@ -52,7 +52,7 @@ const offerJsonLd = {
 
 <BaseLayout
   title={title}
-  description={clip(`${c.blurb} ${c.offer}`)}
+  description={clip(def.discount > 0 ? `${c.blurb} ${c.offer}` : c.blurb)}
   canonical={canonical}
   ogImage={hero}
   ogImageAlt={c.name}

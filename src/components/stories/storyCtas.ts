@@ -9,9 +9,9 @@ const trio: StoryCta = {
   href: (lang) => localePath(lang, TRIO_CACHEMIRE.slug),
   image: bundleImage(TRIO_CACHEMIRE).replace(/\.jpg$/, '.webp'),
   label: {
-    fr: `${TRIO_CACHEMIRE.copy.fr.name} · −5 %`,
-    en: `${TRIO_CACHEMIRE.copy.en.name} · −5%`,
-    es: `${TRIO_CACHEMIRE.copy.es.name} · −5 %`,
+    fr: TRIO_CACHEMIRE.copy.fr.name,
+    en: TRIO_CACHEMIRE.copy.en.name,
+    es: TRIO_CACHEMIRE.copy.es.name,
   },
 };
 

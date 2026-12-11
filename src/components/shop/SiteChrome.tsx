@@ -10,6 +10,7 @@ import { policyLinks } from '../../lib/policies';
 import type { SearchItem } from '../../lib/searchIndex';
 import { AuthProvider } from '../../lib/auth/AuthProvider';
 import CartDrawer from './CartDrawer';
+import { PartnerLink } from './PartnerAccess';
 
 const ClubAside = lazy(() => import('./ClubAside'));
 const StoriesPip = lazy(() => import('../stories/StoriesPip'));
@@ -177,6 +178,9 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
                     <a href="tel:+212522208496">{bar.helpPhone}</a>
                   </div>
                   <div className="site-topbar__group">
+                    <PartnerLink href="/equipe" lang={lang}>
+                      {bar.login}
+                    </PartnerLink>
                     <a className="site-topbar__studio" href="/studio-3d">
                       {bar.studio}
                       <span className="site-topbar__new">New</span>

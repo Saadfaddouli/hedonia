@@ -63,7 +63,10 @@ export default function StaffDesk() {
           window.history.replaceState(null, '', window.location.pathname);
         }
       })
-      .catch(() => setDenied(true));
+      .catch((err) => {
+        if (errText(err) === ERRORS.staff_session_invalid) window.location.replace('/studio-3d');
+        else setDenied(true);
+      });
   }, [load]);
 
   useEffect(() => {

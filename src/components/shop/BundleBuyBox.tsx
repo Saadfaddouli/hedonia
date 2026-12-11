@@ -54,10 +54,12 @@ export default function BundleBuyBox({ bundleId, name, tiers, labels, discount, 
 
   return (
     <div className="pdp__buy bundle-buy">
-      <p className="bundle-buy__offer">
-        <span>{labels.save}</span>
-        {labels.offer}
-      </p>
+      {discount > 0 ? (
+        <p className="bundle-buy__offer">
+          <span>{labels.save}</span>
+          {labels.offer}
+        </p>
+      ) : null}
 
       <div className="pdp__packs" role="radiogroup" aria-label="Format">
         {tiers.map((x, i) => (
@@ -73,7 +75,7 @@ export default function BundleBuyBox({ bundleId, name, tiers, labels, discount, 
               {labels.tiers[i] ?? labels.tiers[0]} · <span className="bundle-buy__kg">{weightLabel(x.weightG)}</span>
             </span>
             <strong>
-              <s className="bundle-buy__was">{money(x.listMad)}</s> {money(x.priceMad)}
+              {x.listMad > x.priceMad ? <s className="bundle-buy__was">{money(x.listMad)}</s> : null} {money(x.priceMad)}
             </strong>
           </button>
         ))}
