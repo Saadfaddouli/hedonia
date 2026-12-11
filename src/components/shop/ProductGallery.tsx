@@ -235,8 +235,8 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
           {!desktopLens ? (
             <button type="button" className="pdp__zoom-chip" aria-label={openLabel} title={openLabel} onClick={openZoom}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="6.25" />
-                <path d="M15.2 15.2 20.5 20.5M10.5 7.75v5.5M7.75 10.5h5.5" />
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="M15.4 15.4 20.5 20.5" />
               </svg>
             </button>
           ) : null}

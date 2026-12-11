@@ -63,8 +63,18 @@ export default function ProductBuyBox({ product, lang = 'fr', studio }: Props) {
 
   if (!solo) return null;
 
+  const ctaPrice = (picked != null ? packages[picked] : solo).price_mad;
   const ctaLabel =
-    phase === 'adding' ? t.addingCart : phase === 'added' ? t.addedCart : t.addCart;
+    phase === 'adding' ? (
+      t.addingCart
+    ) : phase === 'added' ? (
+      t.addedCart
+    ) : (
+      <>
+        {t.addCart}
+        <span className="pdp__add-price"> · {money(ctaPrice)}</span>
+      </>
+    );
 
   const addPkg = (pkg: PricePackage, key: string) => {
     setPickOpen(false);

@@ -3352,23 +3352,22 @@ body:has(.order--checkout) .cart-scrim {
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.88);
+  background: none;
   color: #141414;
   cursor: pointer;
 }
 
 .pdp__zoom-chip svg {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.4rem;
+  height: 1.4rem;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.3;
+  stroke-width: 2.2;
   stroke-linecap: round;
 }
 
 .pdp__zoom-chip:hover {
-  border-color: #141414;
+  color: #b31f24;
 }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
@@ -3571,7 +3570,8 @@ body:has(.order--checkout) .cart-scrim {
   white-space: nowrap;
 }
 
-.pdp__fulfill-short {
+.pdp__fulfill-short,
+.pdp__add-price {
   display: none;
 }
 
@@ -3703,7 +3703,7 @@ body:has(.order--checkout) .cart-scrim {
 .pdp__add {
   appearance: none;
   border: 0;
-  background: #141414;
+  background: #b31f24;
   color: #fff;
   min-height: 3.1rem;
   padding: 0 1.2rem;
@@ -3717,7 +3717,7 @@ body:has(.order--checkout) .cart-scrim {
 }
 
 .pdp__add:hover {
-  background: #b31f24;
+  background: #8f181c;
 }
 
 .pdp__add.is-adding {
@@ -3726,7 +3726,7 @@ body:has(.order--checkout) .cart-scrim {
 }
 
 .pdp__add.is-added {
-  background: #b31f24;
+  background: #8f181c;
 }
 
 .pdp__add-done {
@@ -4043,8 +4043,14 @@ body:has(.order--checkout) .cart-scrim {
     opacity: 1;
   }
 
-  .pdp__fulfill {
+  .pdp__fulfill,
+  .pdp__crumb {
     display: none;
+  }
+
+  .pdp__add-price {
+    display: inline;
+    white-space: nowrap;
   }
 
   .pdp__fulfill-short {
