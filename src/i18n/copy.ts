@@ -345,7 +345,7 @@ const UI = {
     printPdf: 'Document PDF',
     printTitle: 'Panier Hédonia',
     clubTeaser: 'Carte fidélité',
-    clubLine: 'Achats comptés double jusqu’au 13/12',
+    clubLine: 'Débloquez votre e-carte fidélité & cumulez des points à chaque achat, en ligne ou en boutique',
     clubOfferShort: 'Tampon ×2',
     clubActivate: 'Ouvrir ma carte',
     clubDone: 'Votre carte est ouverte.',
@@ -531,7 +531,7 @@ const UI = {
     printPdf: 'PDF document',
     printTitle: 'Hedonia bag',
     clubTeaser: 'Loyalty card',
-    clubLine: 'Purchases count double until 13/12',
+    clubLine: 'Unlock your loyalty e-card & earn points with every purchase, online or in store',
     clubOfferShort: 'Stamp ×2',
     clubActivate: 'Open my card',
     clubDone: 'Your card is open.',
@@ -717,7 +717,7 @@ const UI = {
     printPdf: 'Documento PDF',
     printTitle: 'Cesta Hédonia',
     clubTeaser: 'Tarjeta fidelidad',
-    clubLine: 'Compras cuentan doble hasta el 13/12',
+    clubLine: 'Desbloquee su e-tarjeta de fidelidad y acumule puntos en cada compra, online o en boutique',
     clubOfferShort: 'Sello ×2',
     clubActivate: 'Abrir mi tarjeta',
     clubDone: 'Su tarjeta está abierta.',
@@ -879,7 +879,7 @@ export function topbarCopy(lang: Lang) {
       promos: [
         {
           id: 'club',
-          text: 'Purchases count double until 13/12',
+          text: 'Unlock your loyalty e-card & earn points with every purchase, online or in store',
           action: 'club' as const,
         },
         ...TOPBAR_BRANDS_EN,
@@ -904,7 +904,7 @@ export function topbarCopy(lang: Lang) {
       promos: [
         {
           id: 'club',
-          text: 'Compras cuentan doble hasta el 13/12',
+          text: 'Desbloquee su e-tarjeta de fidelidad y acumule puntos en cada compra, online o en boutique',
           action: 'club' as const,
         },
         ...TOPBAR_BRANDS_ES,
@@ -928,7 +928,7 @@ export function topbarCopy(lang: Lang) {
     promos: [
       {
         id: 'club',
-        text: 'Achats comptés double jusqu’au 13/12',
+        text: 'Débloquez votre e-carte fidélité & cumulez des points à chaque achat, en ligne ou en boutique',
         action: 'club' as const,
       },
       ...TOPBAR_BRANDS_FR,
