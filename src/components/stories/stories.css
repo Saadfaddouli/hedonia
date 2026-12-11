@@ -140,15 +140,16 @@
 
 .hd-pip__tag {
   position: absolute;
-  top: calc(100% - 11px);
+  top: calc(100% + 9px);
   left: 50%;
   transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 0;
   border: 0;
   background: none;
+  color: var(--hedonia-ink, #1a1a1a);
   cursor: pointer;
 }
 
@@ -157,29 +158,24 @@
 }
 
 .hd-pip__ig {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--hedonia-red, #b31f24);
-  color: #fff;
-  box-shadow: 0 0 0 2px #fff;
+  display: block;
+  width: 10px;
+  height: 10px;
 }
 
 .hd-pip__ig svg {
-  width: 12px;
-  height: 12px;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .hd-pip__now {
   font-family: var(--font-sans, "Jost", sans-serif);
-  font-size: 0.54rem;
-  font-weight: 400;
-  letter-spacing: 0.16em;
+  font-size: 0.52rem;
+  font-weight: 300;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: var(--hedonia-ink, #1a1a1a);
 }
 
 @media (hover: hover) {
