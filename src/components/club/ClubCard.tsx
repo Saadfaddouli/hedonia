@@ -108,6 +108,13 @@ export default function ClubCard({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
+  const [hold, setHold] = useState(false);
+
+  useEffect(() => {
+    if (booting || hold || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setTimeout(() => setFlipped((f) => !f), 5000);
+    return () => window.clearTimeout(id);
+  }, [booting, hold, flipped]);
 
   const show = useCallback((next: LoyaltyCard, intro: boolean) => {
     const seen = readSeen();
@@ -187,7 +194,13 @@ export default function ClubCard({ lang }: { lang: Lang }) {
         ref={tiltRef}
         className="club__stage"
         onPointerMove={onTilt}
-        onPointerLeave={onTiltEnd}
+        onPointerEnter={() => setHold(true)}
+        onPointerLeave={() => {
+          onTiltEnd();
+          setHold(false);
+        }}
+        onFocus={() => setHold(true)}
+        onBlur={() => setHold(false)}
       >
         <button
           type="button"

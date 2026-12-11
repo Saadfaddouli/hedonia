@@ -147,16 +147,6 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
               </button>
               {helpOpen ? (
                 <div className="site-topbar__panel">
-                  <div className="site-topbar__group">
-                    <a className="site-topbar__studio" href="/studio-3d">
-                      {bar.studio}
-                      <span className="site-topbar__new">New</span>
-                    </a>
-                    <a className="site-topbar__studio" href={localePath(lang, '/club')}>
-                      {ui(lang).clubTeaser}
-                      <span className="site-topbar__new">New</span>
-                    </a>
-                  </div>
                   <div className="site-topbar__group" role="group" aria-label={bar.brands}>
                     <span className="site-topbar__fx-label">{bar.brands}</span>
                     {HOUSE_BRANDS.map((b) => (
@@ -168,6 +158,16 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
                   <div className="site-topbar__group">
                     <a href={houseHref}>{bar.helpHouse}</a>
                     <a href="tel:+212522208496">{bar.helpPhone}</a>
+                  </div>
+                  <div className="site-topbar__group">
+                    <a className="site-topbar__studio" href="/studio-3d">
+                      {bar.studio}
+                      <span className="site-topbar__new">New</span>
+                    </a>
+                    <a className="site-topbar__studio" href={localePath(lang, '/club')}>
+                      {ui(lang).clubTeaser}
+                      <span className="site-topbar__new">New</span>
+                    </a>
                   </div>
                   <div className="site-topbar__group">
                     {policyLinks(lang).map((p) => (

@@ -111,7 +111,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 4.6cqw 5.4cqw 3.6cqw;
+  padding: 4.6% 5.4% 3.6%;
   border-radius: 1.35rem;
   color: #fff;
   font-family: var(--font-sans, "Jost", sans-serif);
