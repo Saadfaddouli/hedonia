@@ -94,11 +94,12 @@ const MASKS = '/3d/textures/cc3';
 const ARTS = '/3d/textures/art';
 
 /** Motifs catalogue Hédonia. `tint` = masque recoloré papier → dorure. */
-export const MOTIFS: { id: string; label: string; url: string | null; tint?: boolean }[] = [
+/** `focus` = object-position de la vignette carrée (logo décentré dans l’art). */
+export const MOTIFS: { id: string; label: string; url: string | null; tint?: boolean; focus?: string }[] = [
   { id: 'origine', label: 'D’origine', url: null },
   { id: 'bandana', label: 'Bandana', url: `${MASKS}/cc-mask-lid.png`, tint: true },
   { id: 'bandana-logo', label: 'Bandana logo', url: `${MASKS}/cc-mask-lid-inner.png`, tint: true },
-  { id: 'floral', label: 'Floral', url: `${ARTS}/floral-top.jpg` },
+  { id: 'floral', label: 'Floral', url: `${ARTS}/floral-top.jpg`, focus: '58.5% 50%' },
   { id: 'paon', label: 'Paon', url: `${ARTS}/paon-top.jpg` },
   { id: 'plume', label: 'Plume', url: `${ARTS}/plume-top.jpg` },
 ];
@@ -218,7 +219,7 @@ export const DEFAULT_PERSONALIZATION: Personalization = {
     align: 'center',
     logo: 'hedonia',
   },
-  ribbon: { on: false, color: RIBBONS[0].color, ink: RIBBONS[0].ink, text: 'Hédonia' },
+  ribbon: { on: true, color: RIBBONS[0].color, ink: RIBBONS[0].ink, text: 'Hédonia' },
 };
 
 export const HEDONIA_LOGO_URL = '/images/hedonia-lockup.svg';

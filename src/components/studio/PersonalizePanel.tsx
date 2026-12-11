@@ -19,9 +19,9 @@ import {
   type FontId,
   type Personalization,
 } from "./personalization";
+import OccasionPicker from "./OccasionPicker";
 import {
   OCCASIONS,
-  OCCASION_GROUPS,
   PHOTOS,
   photoById,
   photoByUrl,
@@ -98,7 +98,8 @@ function MotifThumb({ src }: { src: MotifSrc }) {
       dead = true;
     };
   }, [src.url, src.tint, src.paper, src.ink]);
-  return url ? <img src={url} alt="" /> : null;
+  const focus = MOTIFS.find((m) => m.url === src.url)?.focus;
+  return url ? <img src={url} alt="" style={focus ? { objectPosition: focus } : undefined} /> : null;
 }
 
 /** Champ texte + icône « Aa » ouvrant la liste des polices en surimpression. */
@@ -640,6 +641,24 @@ export default function PersonalizePanel({
 
         {tab === "colors" ? (
           <>
+            <h3 className="pz__h">Sur mesure</h3>
+            <div className="pz__colors">
+              {(
+                [
+                  ["Papier", p.paper, (v: string) => set({ paper: v })],
+                  ["Dorure", p.ink, (v: string) => set({ ink: v, inner: { ...p.inner, color: v } })],
+                  ["Bac", p.interior, (v: string) => set({ interior: v })],
+                ] as [string, string, (v: string) => void][]
+              ).map(([label, value, pick]) => (
+                <label key={label}>
+                  <span className="pz__color-sw" style={{ background: value }}>
+                    <input type="color" value={value} aria-label={label} onChange={(e) => pick(e.target.value)} />
+                  </span>
+                  {label}
+                </label>
+              ))}
+            </div>
+            <h3 className="pz__h">Palettes</h3>
             <ul className="pz__mats" role="listbox" aria-label="Palette">
               {PAPERS.map((s) => (
                 <li key={s.id}>
@@ -668,60 +687,12 @@ export default function PersonalizePanel({
                 </li>
               ))}
             </ul>
-            <h3 className="pz__h">Sur mesure</h3>
-            <div className="pz__colors">
-              <label>
-                <input
-                  type="color"
-                  value={p.paper}
-                  onChange={(e) => set({ paper: e.target.value })}
-                />
-                Papier
-              </label>
-              <label>
-                <input
-                  type="color"
-                  value={p.ink}
-                  onChange={(e) =>
-                    set({
-                      ink: e.target.value,
-                      inner: { ...p.inner, color: e.target.value },
-                    })
-                  }
-                />
-                Dorure
-              </label>
-              <label>
-                <input
-                  type="color"
-                  value={p.interior}
-                  onChange={(e) => set({ interior: e.target.value })}
-                />
-                Bac
-              </label>
-            </div>
           </>
         ) : null}
 
         {tab === "message" ? (
           <>
-            <select
-              className="pz__input"
-              value={p.inner.occasion}
-              aria-label="Occasion"
-              onChange={(e) => applyOccasion(e.target.value)}
-            >
-              <option value="custom">Texte personnalisé</option>
-              {OCCASION_GROUPS.map((g) => (
-                <optgroup key={g} label={g}>
-                  {OCCASIONS.filter((o) => o.group === g).map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <OccasionPicker value={p.inner.occasion} onPick={applyOccasion} />
             <FontField
               value={p.inner.title}
               onText={(v) => text({ title: v })}
@@ -801,18 +772,6 @@ export default function PersonalizePanel({
             />
             <h3 className="pz__h">Ruban</h3>
             <ul className="pz__mats" role="listbox" aria-label="Ruban">
-              <li>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={!p.ribbon.on}
-                  className={!p.ribbon.on ? "is-on" : ""}
-                  onClick={() => ribbon({ on: false })}
-                >
-                  <span className="pz__ball is-none" />
-                  <span className="pz__mat-name">Sans ruban</span>
-                </button>
-              </li>
               {RIBBONS.map((r) => {
                 const on = p.ribbon.on && p.ribbon.color === r.color;
                 return (
@@ -835,6 +794,18 @@ export default function PersonalizePanel({
                   </li>
                 );
               })}
+              <li>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={!p.ribbon.on}
+                  className={!p.ribbon.on ? "is-on" : ""}
+                  onClick={() => ribbon({ on: false })}
+                >
+                  <span className="pz__ball is-none" />
+                  <span className="pz__mat-name">Sans ruban</span>
+                </button>
+              </li>
             </ul>
             {p.ribbon.on ? (
               <input

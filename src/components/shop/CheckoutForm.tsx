@@ -1124,6 +1124,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                       ] as const
                     ).map(([value, title, tag]) => {
                       const Icon = RECEIVE_ICONS[value];
+                      const place = geo?.label || address.trim();
                       return (
                         <label key={value} className={`order__choice${fulfillment === value ? ' is-on' : ''}`}>
                           <input
@@ -1137,7 +1138,15 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                             }}
                           />
                           <Icon />
-                          <strong className="order__choice-txt">{title}</strong>
+                          <strong className="order__choice-txt">
+                            {title}
+                            {value !== 'pickup' && fulfillment === value ? (
+                              <small className={`order__choice-place${place ? '' : ' is-empty'}`}>
+                                {geo ? <IconPin /> : null}
+                                <span>{place || t.placeHint}</span>
+                              </small>
+                            ) : null}
+                          </strong>
                           {tag ? <em className="order__choice-tag">{tag}</em> : null}
                           <span className="order__choice-dot" aria-hidden="true" />
                         </label>

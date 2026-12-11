@@ -440,7 +440,7 @@ export default function BoxStudio3D({ products = {} }: { products?: Record<strin
     return {
       ...base,
       on: true,
-      ribbon: { ...base.ribbon, on: q.get('ribbon') === '1' },
+      ribbon: { ...base.ribbon, on: q.get('ribbon') !== '0' },
       cover: img ? { ...base.cover, mode: 'image', imageUrl: img } : { ...base.cover, logoUrl: logo },
       inner: logo ? { ...base.inner, logo: 'client' } : base.inner,
     };
@@ -733,9 +733,16 @@ export default function BoxStudio3D({ products = {} }: { products?: Record<strin
           />
           {tab === 'order' ? (
             <ul className={`box-studio__renders${rendering ? ' is-busy' : ''}`} aria-label="Rendus">
-              {Array.from({ length: 6 }, (_, i) => (
+              {Array.from({ length: isTelescope(design) ? 6 : 5 }, (_, i) => (
                 <li key={i}>{renders[i] ? <img src={renders[i]} alt="" /> : null}</li>
               ))}
+              {isTelescope(design) ? null : (
+                <li className="box-studio__plan">
+                  <button type="button" aria-label="Plan 2D — plein écran" onClick={openSheet}>
+                    <BoxDieline2D design={design} p={view} />
+                  </button>
+                </li>
+              )}
             </ul>
           ) : null}
           {flat && !isTelescope(design) ? (

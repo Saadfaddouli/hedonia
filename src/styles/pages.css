@@ -2478,6 +2478,33 @@ body:has(.order--checkout) .cart-scrim {
   font-size: 1rem;
 }
 
+.order__choice-place {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+  font-weight: 300;
+  font-size: 0.78rem;
+  color: #6e6e6e;
+}
+
+.order__choice-place span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.order__choice-place.is-empty {
+  color: #b31f24;
+}
+
+.order__choice-place svg {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
 .order__choice-dot {
   flex: none;
   width: 1.15rem;
