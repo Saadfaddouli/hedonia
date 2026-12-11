@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import StaffDesk from '../components/club/StaffDesk';
+import PartnerGuard from '../components/shop/PartnerAccess';
+import '../styles/club.css';
+---
+
+<BaseLayout
+  title="Équipe — Hédonia"
+  description="Espace équipe Hédonia."
+  canonical="https://hedonia.ma/equipe"
+  lang="fr"
+  path="/equipe"
+  index={false}
+>
+  <StaffDesk client:only="react" />
+  <PartnerGuard client:only="react" />
+</BaseLayout>
+
+<style is:global>
+  body:has(.staff) {
+    background: #fff;
+    background-image: none;
+  }
+</style>

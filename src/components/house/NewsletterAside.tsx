@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { Lang } from '../../i18n/locale';
+import PhoneInput, { isValidPhoneNumber, type Value as PhoneValue } from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
+import { localePath, type Lang } from '../../i18n/locale';
+import { joinLoyaltyClub } from '../../lib/loyalty';
 import { mediaUrl } from '../../lib/media';
 import { subscribeNewsletter } from '../../lib/subscribeNewsletter';
 
@@ -18,6 +21,7 @@ export default function NewsletterAside({ lang = 'fr' }: Props) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [phone, setPhone] = useState<PhoneValue | undefined>();
 
   useEffect(() => {
     try {
@@ -73,6 +77,24 @@ export default function NewsletterAside({ lang = 'fr' }: Props) {
     }
   }
 
+  async function onCard(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const tel = phone?.trim() || '';
+    if (!tel || !isValidPhoneNumber(tel)) {
+      setError(en ? 'Invalid number.' : 'Numéro invalide.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await joinLoyaltyClub({ phone: tel, lang, source: 'newsletter' });
+      window.location.href = localePath(lang, '/club');
+    } catch {
+      setError(en ? 'Connection failed. Try again.' : 'Connexion impossible. Réessayez.');
+      setBusy(false);
+    }
+  }
+
   if (!open) return null;
 
   return (
@@ -95,11 +117,24 @@ export default function NewsletterAside({ lang = 'fr' }: Props) {
         </h2>
 
         {done ? (
-          <p className="nl-aside__done">
-            {en
-              ? 'Thank you — you are on the Hédonia list.'
-              : 'Merci — vous êtes sur la liste Hédonia.'}
-          </p>
+          <form className="nl-aside__form" onSubmit={onCard} noValidate>
+            <p className="nl-aside__done">
+              {en ? 'Your loyalty card: 10 purchases, a signature box on us.' : 'Votre carte fidélité : 10 achats, le coffret signature offert.'}
+            </p>
+            <PhoneInput
+              international
+              defaultCountry="MA"
+              countryCallingCodeEditable={false}
+              value={phone}
+              onChange={setPhone}
+              className="nl-aside__phone"
+              numberInputProps={{ name: 'phone', autoComplete: 'tel', 'aria-label': en ? 'Phone' : 'Téléphone' }}
+            />
+            {error ? <p className="nl-aside__error">{error}</p> : null}
+            <button type="submit" className="nl-aside__submit" disabled={busy}>
+              {busy ? '…' : en ? 'Open my card' : 'Ouvrir ma carte'}
+            </button>
+          </form>
         ) : (
           <form className="nl-aside__form" onSubmit={onSubmit} noValidate>
             <p className="nl-aside__hint">
@@ -150,8 +185,8 @@ export default function NewsletterAside({ lang = 'fr' }: Props) {
             {privacyOpen ? (
               <p className="nl-aside__privacy">
                 {en
-                  ? 'We store your email to send news from the house. No sale of data. You can unsubscribe at any time. Resend delivery comes in a later step.'
-                  : 'Nous conservons votre e-mail pour vous envoyer les nouvelles de la maison. Pas de revente. Désinscription possible à tout moment. L’envoi via Resend vient en étape suivante.'}
+                  ? 'We store your email to send news from the house. No sale of data. You can unsubscribe at any time.'
+                  : 'Nous conservons votre e-mail pour vous envoyer les nouvelles de la maison. Pas de revente. Désinscription possible à tout moment.'}
               </p>
             ) : null}
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import PhoneInput, { isValidPhoneNumber, type Value as PhoneValue } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { ui } from '../../i18n/copy';
-import type { Lang } from '../../i18n/locale';
+import { localePath, type Lang } from '../../i18n/locale';
 import {
   clubEndsLabel,
   clubOfferLive,
@@ -60,7 +60,7 @@ export default function ClubAside({
   }, [open, onClose]);
 
   if (!open) return null;
-  if (!clubOfferLive()) return null;
+  const live = clubOfferLive();
 
   const lockedPhone = Boolean(phoneProp && isValidPhoneNumber(phoneProp));
   const tel = (lockedPhone ? phoneProp : phone)?.trim() || '';
@@ -87,6 +87,7 @@ export default function ClubAside({
         orderId,
       });
       setDone(true);
+      window.location.href = localePath(lang, '/club');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (/invalid_phone/i.test(msg)) setError(t.needPhone);
@@ -112,13 +113,20 @@ export default function ClubAside({
       <div className="nl-aside__body">
         <p className="nl-aside__eyebrow">{t.clubTeaser}</p>
         <h2 className="nl-aside__title">
-          {en
-            ? `Double loyalty points until ${clubEndsLabel(lang)}`
-            : `Doublement de vos points jusqu’au ${clubEndsLabel(lang)}`}
+          {!live
+            ? t.clubPostLine
+            : lang === 'en'
+              ? `Double stamps until ${clubEndsLabel(lang)}`
+              : lang === 'es'
+                ? `Sellos dobles hasta el ${clubEndsLabel(lang)}`
+                : `Tampons doublés jusqu’au ${clubEndsLabel(lang)}`}
         </h2>
+        {live ? <p className="nl-aside__hint">{t.clubPostLine}</p> : null}
 
         {done ? (
-          <p className="nl-aside__done">{t.clubDone}</p>
+          <a className="nl-aside__submit" href={localePath(lang, '/club')}>
+            {t.clubDone}
+          </a>
         ) : (
           <form className="nl-aside__form" onSubmit={(e) => void onJoin(e)} noValidate>
             <p className="nl-aside__hint">{en ? '* Required' : '* Obligatoire'}</p>

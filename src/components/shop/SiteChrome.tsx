@@ -152,6 +152,10 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
                       {bar.studio}
                       <span className="site-topbar__new">New</span>
                     </a>
+                    <a className="site-topbar__studio" href={localePath(lang, '/club')}>
+                      {ui(lang).clubTeaser}
+                      <span className="site-topbar__new">New</span>
+                    </a>
                   </div>
                   <div className="site-topbar__group" role="group" aria-label={bar.brands}>
                     <span className="site-topbar__fx-label">{bar.brands}</span>

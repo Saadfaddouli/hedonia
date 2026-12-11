@@ -1,0 +1,262 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import PhoneInput, { isValidPhoneNumber, type Value as PhoneValue } from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
+import type { Lang } from '../../i18n/locale';
+import { formatMadLegal } from '../../lib/currency';
+import {
+  CARD_EVERY,
+  activateCard,
+  clubOfferLive,
+  fetchCard,
+  forgetCard,
+  readCardToken,
+  readClubPhone,
+  type LoyaltyCard,
+} from '../../lib/loyalty';
+import CardQr from './CardQr';
+import { clubCopy } from './clubCopy';
+
+const SEEN_KEY = 'hedonia-card-seen';
+
+const DEMO: LoyaltyCard = {
+  card_token: '',
+  name: null,
+  phone: '',
+  total: 0,
+  slots: [],
+  rewards: [],
+  pending: 0,
+  since: '',
+};
+
+function readSeen(): number {
+  try {
+    return Number(window.localStorage.getItem(SEEN_KEY) || '0') || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeSeen(n: number) {
+  try {
+    window.localStorage.setItem(SEEN_KEY, String(n));
+  } catch {
+    /* ignore */
+  }
+}
+
+export default function ClubCard({ lang }: { lang: Lang }) {
+  const c = clubCopy(lang);
+  const [card, setCard] = useState<LoyaltyCard | null>(null);
+  const [booting, setBooting] = useState(true);
+  const [flipped, setFlipped] = useState(false);
+  const [fresh, setFresh] = useState(0);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState<PhoneValue | undefined>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const tiltRef = useRef<HTMLDivElement>(null);
+
+  const show = useCallback((next: LoyaltyCard, intro: boolean) => {
+    const seen = readSeen();
+    setFresh(next.total > seen ? Math.min(next.total - seen, CARD_EVERY) : 0);
+    writeSeen(next.total);
+    setCard(next);
+    if (intro) window.setTimeout(() => setFlipped(true), 900);
+    else setFlipped(true);
+  }, []);
+
+  useEffect(() => {
+    const known = readClubPhone();
+    if (known) setPhone(known as PhoneValue);
+    const token = readCardToken();
+    if (!token) {
+      setBooting(false);
+      return;
+    }
+    fetchCard(token)
+      .then((next) => show(next, true))
+      .catch(() => forgetCard())
+      .finally(() => setBooting(false));
+  }, [show]);
+
+  async function onOpen(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const tel = phone?.trim() || '';
+    if (!tel || !isValidPhoneNumber(tel)) {
+      setError(c.needPhone);
+      return;
+    }
+    setBusy(true);
+    try {
+      const next = await activateCard({ phone: tel, name, lang });
+      show(next, true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setError(/invalid_phone/.test(msg) ? c.needPhone : c.fail);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onNotMe() {
+    forgetCard();
+    writeSeen(0);
+    setFlipped(false);
+    setCard(null);
+  }
+
+  function onTilt(e: PointerEvent<HTMLDivElement>) {
+    const el = tiltRef.current;
+    if (!el || e.pointerType === 'touch') return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    el.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);
+    el.style.setProperty('--ry', `${(x - 0.5) * 16}deg`);
+    el.style.setProperty('--gx', `${x * 100}%`);
+    el.style.setProperty('--gy', `${y * 100}%`);
+    el.dataset.tilt = 'on';
+  }
+
+  function onTiltEnd() {
+    const el = tiltRef.current;
+    if (!el) return;
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
+    delete el.dataset.tilt;
+  }
+
+  const view = card || DEMO;
+  const filled = Math.min(view.slots.length, CARD_EVERY);
+  const remain = CARD_EVERY - filled;
+  const reward = view.rewards[0];
+  const live = clubOfferLive();
+  const qrValue = card ? `https://hedonia.ma/equipe?carte=${card.card_token}` : '';
+  return (
+    <section className={`club${card ? ' is-open' : ''}${booting ? ' is-booting' : ''}`}>
+      <h1 className="club__sr">
+        {c.eyebrow} — {c.rule}
+      </h1>
+
+      <div
+        ref={tiltRef}
+        className="club__stage"
+        onPointerMove={onTilt}
+        onPointerLeave={onTiltEnd}
+      >
+        <button
+          type="button"
+          className={`club-card${flipped ? ' is-flipped' : ''}`}
+          onClick={() => card && setFlipped((f) => !f)}
+          aria-label={c.flip}
+          disabled={!card}
+        >
+          <span className="club-card__face club-card__face--front">
+            <span className="club-card__sheen" aria-hidden="true" />
+            <img className="club-card__logo" src="/images/hedonia-lockup.svg" alt="Hédonia" width={168} height={51} />
+            <span className="club-card__holder">
+              <span className="club-card__name">{view.name || '\u00a0'}</span>
+              <span className="club-card__since">{card ? view.since : c.ruleMin}</span>
+            </span>
+            {card ? <CardQr className="club-card__qr" value={qrValue} /> : null}
+          </span>
+
+          <span className="club-card__face club-card__face--back">
+            <span className="club-card__sheen" aria-hidden="true" />
+            <span className="club-card__top">
+              <img className="club-card__mark" src="/images/hedonia-mark-h.svg" alt="" width={22} height={22} />
+              <span className="club-card__count">
+                {filled}
+                <small>/{CARD_EVERY}</small>
+              </span>
+            </span>
+            <span className="club-card__grid">
+              {Array.from({ length: CARD_EVERY }, (_, i) => {
+                const on = i < filled;
+                const isNew = on && i >= filled - fresh;
+                const last = i === CARD_EVERY - 1;
+                return (
+                  <span
+                    key={i}
+                    className={`club-mould${on ? ' is-on' : ''}${isNew ? ' is-new' : ''}${last ? ' is-gift' : ''}`}
+                    style={{ '--i': isNew ? i - (filled - fresh) : i } as CSSProperties}
+                    title={on ? view.slots[i] : undefined}
+                  >
+                    <span className="club-mould__fill" aria-hidden="true" />
+                  </span>
+                );
+              })}
+            </span>
+            <span className="club-card__name club-card__name--back">{view.name || '\u00a0'}</span>
+          </span>
+        </button>
+      </div>
+
+      {card ? (
+        <div className="club__after">
+          <dl className="club__rows">
+            {reward ? (
+              <div>
+                <dt>{c.gift}</dt>
+                <dd>
+                  {formatMadLegal(reward.value_mad, lang)} · {c.rewardHint}
+                </dd>
+              </div>
+            ) : (
+              <div>
+                <dt>{c.gift}</dt>
+                <dd>{c.remainShort(remain)}</dd>
+              </div>
+            )}
+            {live ? (
+              <div>
+                <dt>{c.offer}</dt>
+                <dd>{c.double}</dd>
+              </div>
+            ) : null}
+            {view.pending > 0 ? (
+              <div>
+                <dt>{c.pendingLabel}</dt>
+                <dd>{c.pending(view.pending)}</dd>
+              </div>
+            ) : null}
+          </dl>
+          <button type="button" className="club__go" onClick={() => setFlipped((f) => !f)}>
+            {flipped ? c.show : c.stamps}
+          </button>
+          <button type="button" className="club__quiet" onClick={onNotMe}>
+            {c.notMe}
+          </button>
+        </div>
+      ) : booting ? null : (
+        <form className="club__form" onSubmit={(e) => void onOpen(e)} noValidate>
+          <input
+            className="club__input"
+            type="text"
+            name="name"
+            autoComplete="name"
+            placeholder={c.name}
+            aria-label={c.name}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <PhoneInput
+            international
+            defaultCountry="MA"
+            countryCallingCodeEditable={false}
+            value={phone}
+            onChange={setPhone}
+            className="club__phone"
+            numberInputProps={{ name: 'phone', autoComplete: 'tel', 'aria-label': c.phone }}
+          />
+          {error ? <p className="club__error">{error}</p> : null}
+          <button type="submit" className="club__go" disabled={busy}>
+            {busy ? c.opening : c.open}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}

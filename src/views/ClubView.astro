@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ClubCard from '../components/club/ClubCard';
+import { localePath, type Lang } from '../i18n/locale';
+import '../styles/club.css';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const path = localePath(lang, '/club');
+
+const title =
+  lang === 'en'
+    ? 'Loyalty card — 10 purchases, a signature box on us | Hedonia'
+    : lang === 'es'
+      ? 'Tarjeta fidelidad — 10 compras, la caja firma de regalo | Hedonia'
+      : 'Carte fidélité — 10 achats, le coffret signature offert | Hédonia';
+
+const description =
+  lang === 'en'
+    ? 'The Hedonia loyalty card: one stamp from 500 MAD, the 10th opens a signature chocolate box. Activated with your phone number.'
+    : lang === 'es'
+      ? 'La tarjeta fidelidad Hedonia: un sello desde 500 MAD, el 10.º abre una caja de chocolates firma. Se activa con su teléfono.'
+      : 'La carte fidélité Hédonia : un tampon dès 500 MAD, le 10e ouvre un coffret de chocolats signature. Activée avec votre numéro.';
+---
+
+<BaseLayout title={title} description={description} canonical={`https://hedonia.ma${path}`} lang={lang} path="/club">
+  <ClubCard client:load lang={lang} />
+</BaseLayout>
+
+<style is:global>
+  body:has(.club) {
+    background: #fff;
+    background-image: none;
+  }
+</style>

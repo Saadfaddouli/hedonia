@@ -693,7 +693,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   if (!ready) return <div className="order order--shell" aria-hidden />;
 
   if (receipt) {
-    const showClub = clubOfferLive() && Boolean(receipt.phone);
+    const showClub = Boolean(receipt.phone);
     const callLine = t.orderDoneCall.replace('{phone}', receipt.phone);
     return (
       <section className="order order--shell order--done order--checkout">
@@ -749,11 +749,13 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
 
           {showClub ? (
             <div className="order__club">
-              <p className="order__club-k">{t.clubPostTitle}</p>
+              <p className="order__club-k">{clubOfferLive() ? t.clubPostTitle : t.clubTeaser}</p>
               <p className="order__club-line">{t.clubPostLine}</p>
               <p className="order__club-tel">{receipt.phone}</p>
               {clubDone ? (
-                <p className="order__club-ok">{t.clubDone}</p>
+                <a className="order__club-ok" href={localePath(lang, '/club')}>
+                  {t.clubDone}
+                </a>
               ) : (
                 <>
                   {clubErr ? <p className="order__err">{clubErr}</p> : null}

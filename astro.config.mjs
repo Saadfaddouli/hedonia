@@ -20,6 +20,7 @@ export default defineConfig({
         !page.includes('/boutique') &&
         !page.includes('/collection-2027') &&
         !page.includes('/commande') &&
+        !page.includes('/equipe') &&
         !page.includes('/about'),
       lastmod: new Date(),
       serialize(item) {
