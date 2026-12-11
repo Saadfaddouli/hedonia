@@ -95,6 +95,7 @@ export default function ProductBuyBox({ product, lang = 'fr', studio }: Props) {
         <p className="pdp__price">{money(solo.price_mad)}</p>
       )}
 
+      <p className="pdp__fulfill-short">{t.fulfillShort}</p>
       <div className="pdp__fulfill" aria-label={t.fulfillTitle}>
         <div className="pdp__fulfill-row">
           <p className="pdp__fulfill-label">{t.fulfillCourier}</p>

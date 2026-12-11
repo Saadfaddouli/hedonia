@@ -390,7 +390,7 @@ const UI = {
     catalogue: 'Catalogue',
     brandSite: 'Découvrir sur',
     view: 'Voir dans le catalogue',
-    same: 'Dans la même famille',
+    same: 'Vous aimerez aussi',
     piecesTitle: 'Pièces',
     other: 'Autres familles',
     priceWord: 'Prix',
@@ -415,6 +415,7 @@ const UI = {
     fulfillCourier: 'Livraison coursier — Casablanca & environs',
     fulfillCourierStatus: 'Disponible — coursier de proximité offert',
     fulfillAvailable: 'Disponible',
+    fulfillShort: 'Coursier offert à Casablanca · Retrait boutique · Maroc sous 24 h',
   },
   en: {
     cart: 'Bag',
@@ -568,7 +569,7 @@ const UI = {
     catalogue: 'Catalogue',
     brandSite: 'Discover on',
     view: 'View in the catalogue',
-    same: 'In this family',
+    same: 'You may also like',
     piecesTitle: 'Pieces',
     other: 'Other families',
     priceWord: 'Price',
@@ -593,6 +594,7 @@ const UI = {
     fulfillCourier: 'Courier — Casablanca & nearby',
     fulfillCourierStatus: 'Available — nearby courier included',
     fulfillAvailable: 'Available',
+    fulfillShort: 'Free courier in Casablanca · Boutique pickup · Morocco within 24 h',
   },
   es: {
     cart: 'Cesta',
@@ -746,7 +748,7 @@ const UI = {
     catalogue: 'Catálogo',
     brandSite: 'Descubrir en',
     view: 'Ver en el catálogo',
-    same: 'En la misma familia',
+    same: 'También le gustará',
     piecesTitle: 'Piezas',
     other: 'Otras familias',
     priceWord: 'Precio',
@@ -771,6 +773,7 @@ const UI = {
     fulfillCourier: 'Mensajero — Casablanca y alrededores',
     fulfillCourierStatus: 'Disponible — mensajero de proximidad incluido',
     fulfillAvailable: 'Disponible',
+    fulfillShort: 'Mensajero gratuito en Casablanca · Recogida en boutique · Marruecos en 24 h',
   },
 } as const;
 

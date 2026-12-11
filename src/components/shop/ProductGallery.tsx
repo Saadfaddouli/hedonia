@@ -150,6 +150,13 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
 
   const openZoom = () => setZoom(true);
 
+  const onSlides = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (!el.clientWidth) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== active && i >= 0 && i < list.length) setActive(i);
+  };
+
   return (
     <>
       <div className="pdp__gallery">
@@ -196,26 +203,32 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
               </div>
             </div>
           ) : (
-            <div className="pdp__stage is-static" role="img" aria-label={alt}>
-              <div ref={imgWrapRef} className="pdp__stage-zoom">
-                <picture>
-                  <source srcSet={v.avif} type="image/avif" />
-                  <source srcSet={v.webp} type="image/webp" />
-                  <img
-                    src={v.display}
-                    alt={alt}
-                    width={1600}
-                    height={1600}
-                    decoding="async"
-                    fetchPriority="high"
-                    draggable={false}
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (v.master && img.src !== v.master) img.src = v.master;
-                    }}
-                  />
-                </picture>
-              </div>
+            <div className="pdp__slides" role="group" aria-label={alt} onScroll={onSlides}>
+              {list.map((src, i) => {
+                const sv = imageVariants(src);
+                return (
+                  <div className="pdp__slide" key={src}>
+                    <picture>
+                      <source srcSet={sv.avif} type="image/avif" />
+                      <source srcSet={sv.webp} type="image/webp" />
+                      <img
+                        src={sv.display}
+                        alt={i === 0 ? alt : ''}
+                        width={1600}
+                        height={1600}
+                        decoding="async"
+                        loading={i === 0 ? 'eager' : 'lazy'}
+                        fetchPriority={i === 0 ? 'high' : 'auto'}
+                        draggable={false}
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (sv.master && img.src !== sv.master) img.src = sv.master;
+                        }}
+                      />
+                    </picture>
+                  </div>
+                );
+              })}
             </div>
           )}
           {!desktopLens ? (
@@ -224,6 +237,13 @@ export default function ProductGallery({ shots, alt, lang = 'fr' }: Props) {
             </button>
           ) : null}
         </div>
+        {!desktopLens && list.length > 1 ? (
+          <div className="pdp__dots" aria-hidden="true">
+            {list.map((src, i) => (
+              <span key={src} className={i === active ? 'is-on' : undefined} />
+            ))}
+          </div>
+        ) : null}
         {list.length > 1 ? (
           <div className="pdp__thumbs" role="tablist" aria-label={lang === 'en' ? 'Views' : 'Vues'}>
             {list.map((src, i) => {
