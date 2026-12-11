@@ -6,7 +6,6 @@ import { formatMadLegal } from '../../lib/currency';
 import {
   CARD_EVERY,
   activateCard,
-  clubOfferLive,
   fetchCard,
   forgetCard,
   readCardToken,
@@ -62,6 +61,24 @@ function GiftIcon() {
     <svg className="club-slot__gift" viewBox="0 0 48 48" aria-hidden="true">
       <path d="M8 19h32v7H8zM11 26h26v15H11zM24 19v22" />
       <path d="M24 19c-3-6-11-8-11-3s8 3 11 3c3 0 11 2 11-3s-8-3-11 3z" />
+    </svg>
+  );
+}
+
+function Barcode({ code }: { code: string }) {
+  const bars: { x: number; w: number }[] = [];
+  let x = 0;
+  for (let i = 0; x < 200; i += 1) {
+    const n = code.charCodeAt(i % code.length) + i * 7;
+    const w = 1 + (n % 3);
+    bars.push({ x, w });
+    x += w + 1 + ((n >> 2) % 3);
+  }
+  return (
+    <svg className="club-card__barcode" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">
+      {bars.map((b) => (
+        <rect key={b.x} x={b.x} y="0" width={b.w} height="20" />
+      ))}
     </svg>
   );
 }
@@ -153,7 +170,6 @@ export default function ClubCard({ lang }: { lang: Lang }) {
   const filled = Math.min(view.slots.length, CARD_EVERY);
   const remain = CARD_EVERY - filled;
   const reward = view.rewards[0];
-  const live = clubOfferLive();
   const qrValue = card ? `https://hedonia.ma/equipe?carte=${card.card_token}` : '';
   return (
     <section className={`club${card ? ' is-open' : ''}${booting ? ' is-booting' : ''}`}>
@@ -184,7 +200,7 @@ export default function ClubCard({ lang }: { lang: Lang }) {
             <span className="club-card__bottom">
               <span className="club-card__holder">
                 <span className="club-card__name">{view.name || '\u00a0'}</span>
-                <span className="club-card__since">{card ? `${c.member} ${view.since}` : c.ruleMin}</span>
+                {card ? null : <span className="club-card__since">{c.ruleMin}</span>}
               </span>
               {card ? <CardQr className="club-card__qr" value={qrValue} /> : null}
             </span>
@@ -202,6 +218,9 @@ export default function ClubCard({ lang }: { lang: Lang }) {
                 <b>1</b>
                 <span>{c.ruleB}</span>
               </span>
+            </span>
+            <span className="club-card__remain">
+              {reward ? c.reward(formatMadLegal(reward.value_mad, lang)) : c.remain(remain)}
             </span>
             <span className="club-card__grid">
               {Array.from({ length: CARD_EVERY }, (_, i) => {
@@ -234,19 +253,10 @@ export default function ClubCard({ lang }: { lang: Lang }) {
               })}
             </span>
             <span className="club-card__foot">
-              <span className="club-card__foot-row">
-                <span className="club-card__count">
-                  {filled}
-                  <small>/{CARD_EVERY}</small>
-                </span>
-                <span className="club-card__remain">
-                  {reward ? c.reward(formatMadLegal(reward.value_mad, lang)) : c.remain(remain)}
-                </span>
-              </span>
+              <Barcode code={card?.card_token || 'hedonia'} />
               <span className="club-card__track">
                 <span style={{ width: `${(filled / CARD_EVERY) * 100}%` }} />
               </span>
-              <span className="club-card__note">{live ? `${c.offer} · ${c.double}` : '\u00a0'}</span>
             </span>
           </span>
         </button>
