@@ -12,7 +12,6 @@ import {
   readClubPhone,
   type LoyaltyCard,
 } from '../../lib/loyalty';
-import CardQr from './CardQr';
 import { clubCopy } from './clubCopy';
 
 const SEEN_KEY = 'hedonia-card-seen';
@@ -170,7 +169,6 @@ export default function ClubCard({ lang }: { lang: Lang }) {
   const filled = Math.min(view.slots.length, CARD_EVERY);
   const remain = CARD_EVERY - filled;
   const reward = view.rewards[0];
-  const qrValue = card ? `https://hedonia.ma/equipe?carte=${card.card_token}` : '';
   return (
     <section className={`club${card ? ' is-open' : ''}${booting ? ' is-booting' : ''}`}>
       <h1 className="club__sr">
@@ -202,7 +200,6 @@ export default function ClubCard({ lang }: { lang: Lang }) {
                 <span className="club-card__name">{view.name || '\u00a0'}</span>
                 {card ? null : <span className="club-card__since">{c.ruleMin}</span>}
               </span>
-              {card ? <CardQr className="club-card__qr" value={qrValue} /> : null}
             </span>
           </span>
 

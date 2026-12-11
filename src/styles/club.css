@@ -272,15 +272,6 @@
   opacity: 0.8;
 }
 
-.club-card__qr {
-  flex: 0 0 auto;
-  width: 33cqw;
-  height: 33cqw;
-  padding: 1.8cqw;
-  background: #fff;
-  color: #141414;
-  border-radius: 2.4cqw;
-}
 
 /* verso */
 
