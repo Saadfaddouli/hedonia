@@ -1201,8 +1201,8 @@ a.product__size {
 
 .product__badges {
   position: absolute;
-  top: 0.9rem;
-  left: 0.9rem;
+  bottom: calc(100% + 0.6rem);
+  left: 0;
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
@@ -1654,14 +1654,10 @@ a.product__size {
 
 @media (pointer: coarse), (max-width: 900px) {
   .product__badges {
-    top: 0.7rem;
-    left: 0.7rem;
-    max-width: calc(100% - 1.4rem);
+    bottom: calc(100% + 0.45rem);
   }
 
   .product__badge {
-    min-height: 1.5rem;
-    padding: 0.24rem 0.52rem 0.2rem;
     font-size: 0.58rem;
   }
 
