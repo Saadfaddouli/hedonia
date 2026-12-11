@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { pinProductAnchor } from '../../lib/catalogueAnchor';
+import { plusOne } from '../../lib/plusOne';
 import type { HedoniaProduct, PricePackage } from '../../lib/catalog';
 import { packageLabel, productShots } from '../../lib/catalog';
 import { mediaUrl } from '../../lib/media';
@@ -216,7 +217,10 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
         className={`product__add${on ? ` is-${phase}` : ''}`}
         aria-label={on ? (phase === 'adding' ? t.addingCart : t.addedCart) : label}
         disabled={phase === 'adding' && flashKey === itemKey}
-        onClick={() => onAdd(itemKey, item, pkg)}
+        onClick={(e) => {
+          plusOne(e.currentTarget);
+          onAdd(itemKey, item, pkg);
+        }}
       >
         {on && phase === 'added' ? <Check /> : <Plus />}
       </button>
