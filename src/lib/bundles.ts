@@ -9,6 +9,8 @@ export type BundleDef = {
   discount: number;
   collectionId: string;
   image: string;
+  /** Visuel « boîte ouverte » par produit : le suffixe -g0 n'est pas fiable (fermé sur CC2/CC3, ouvert sur CC4). */
+  openShots: Record<string, string>;
   copy: Record<Lang, { name: string; collection: string; blurb: string; offer: string; tiers: [string, string]; cta: string; composed: string; save: string }>;
 };
 
@@ -18,7 +20,12 @@ export const TRIO_CACHEMIRE: BundleDef = {
   items: ['CC2', 'CC3', 'CC4'],
   discount: 0.05,
   collectionId: 'paisley-cachemire',
-  image: '/catalogue/products/TRIO-CC.jpg',
+  image: '/catalogue/products/TRIO-CC-OPEN.jpg',
+  openShots: {
+    CC2: '/catalogue/products/CC2.jpg',
+    CC3: '/catalogue/products/CC3.jpg',
+    CC4: '/catalogue/products/CC4-g0.jpg',
+  },
   copy: {
     fr: {
       name: 'Le Trio Cachemire',
@@ -97,4 +104,9 @@ export function bundleTiers(def: BundleDef, products: HedoniaProduct[]): BundleT
 
 export function bundleImage(def: BundleDef): string {
   return mediaUrl(def.image);
+}
+
+export function bundleOpenShot(def: BundleDef, id: string): string | undefined {
+  const src = def.openShots[id];
+  return src ? mediaUrl(src) : undefined;
 }

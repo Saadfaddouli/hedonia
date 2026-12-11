@@ -8,7 +8,7 @@ import { ui } from '../i18n/copy';
 import { localePath, type Lang } from '../i18n/locale';
 import { productShots } from '../lib/catalog';
 import { allProducts, breadcrumbJsonLd, clip, collectionPath, productPath } from '../lib/seo';
-import { bundleImage, bundleTiers, type BundleDef } from '../lib/bundles';
+import { bundleImage, bundleOpenShot, bundleTiers, type BundleDef } from '../lib/bundles';
 
 interface Props {
   def: BundleDef;
@@ -22,7 +22,8 @@ const products = allProducts();
 const tiers = bundleTiers(def, products);
 const parts = tiers[0]?.parts ?? [];
 const hero = bundleImage(def);
-const shots = [hero, ...parts.map((p) => productShots(p.product, 1)[0]).filter(Boolean)];
+const openShot = (p: (typeof parts)[number]['product']) => bundleOpenShot(def, p.id) ?? productShots(p, 1)[0];
+const shots = [hero, ...parts.map((p) => openShot(p.product)).filter(Boolean)];
 const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
 const path = localePath(lang, def.slug);
 const canonical = `https://hedonia.ma${path}`;
@@ -100,7 +101,7 @@ const offerJsonLd = {
                 ) : null}
                 <li class="bundle-set__item" style={`--i:${i}`}>
                   <a href={productPath(p.product.id, lang)}>
-                    <img src={productShots(p.product, 1)[0]?.replace(/\.(png|jpe?g)$/i, '.webp')} alt="" width="120" height="120" loading="lazy" decoding="async" />
+                    <img src={openShot(p.product)} alt="" width="960" height="1200" loading="lazy" decoding="async" />
                     <span>{p.product.name.replace(/^BOITE\s+/i, '')}</span>
                     <small>{(p.product.dimensions || '').replace(/x/gi, '×')} cm</small>
                   </a>
