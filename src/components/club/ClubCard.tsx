@@ -45,6 +45,27 @@ function writeSeen(n: number) {
   }
 }
 
+function PralineIcon() {
+  return (
+    <svg className="club-slot__praline" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="25" r="19" fill="currentColor" />
+      <path
+        className="club-slot__drizzle"
+        d="M12 15c4-3 7 3 11 0s7-3 11 0 3 1 4 0"
+      />
+    </svg>
+  );
+}
+
+function GiftIcon() {
+  return (
+    <svg className="club-slot__gift" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M8 19h32v7H8zM11 26h26v15H11zM24 19v22" />
+      <path d="M24 19c-3-6-11-8-11-3s8 3 11 3c3 0 11 2 11-3s-8-3-11 3z" />
+    </svg>
+  );
+}
+
 export default function ClubCard({ lang }: { lang: Lang }) {
   const c = clubCopy(lang);
   const [card, setCard] = useState<LoyaltyCard | null>(null);
@@ -154,22 +175,32 @@ export default function ClubCard({ lang }: { lang: Lang }) {
           disabled={!card}
         >
           <span className="club-card__face club-card__face--front">
+            <span className="club-card__zellige" aria-hidden="true" />
             <span className="club-card__sheen" aria-hidden="true" />
-            <img className="club-card__logo" src="/images/hedonia-lockup.svg" alt="Hédonia" width={168} height={51} />
-            <span className="club-card__holder">
-              <span className="club-card__name">{view.name || '\u00a0'}</span>
-              <span className="club-card__since">{card ? view.since : c.ruleMin}</span>
+            <span className="club-card__top">
+              <img className="club-card__logo" src="/images/hedonia-lockup.svg" alt="Hédonia" width={168} height={51} />
+              <span className="club-card__hello">{c.eyebrow}</span>
             </span>
-            {card ? <CardQr className="club-card__qr" value={qrValue} /> : null}
+            <span className="club-card__bottom">
+              <span className="club-card__holder">
+                <span className="club-card__name">{view.name || '\u00a0'}</span>
+                <span className="club-card__since">{card ? `${c.member} ${view.since}` : c.ruleMin}</span>
+              </span>
+              {card ? <CardQr className="club-card__qr" value={qrValue} /> : null}
+            </span>
           </span>
 
           <span className="club-card__face club-card__face--back">
+            <span className="club-card__zellige" aria-hidden="true" />
             <span className="club-card__sheen" aria-hidden="true" />
             <span className="club-card__top">
-              <img className="club-card__mark" src="/images/hedonia-mark-h.svg" alt="" width={22} height={22} />
-              <span className="club-card__count">
-                {filled}
-                <small>/{CARD_EVERY}</small>
+              <span className="club-card__hello">{c.eyebrow}</span>
+              <span className="club-card__rule" aria-label={c.rule}>
+                <b>{CARD_EVERY}</b>
+                <span>{c.ruleA}</span>
+                <i>=</i>
+                <b>1</b>
+                <span>{c.ruleB}</span>
               </span>
             </span>
             <span className="club-card__grid">
@@ -180,49 +211,65 @@ export default function ClubCard({ lang }: { lang: Lang }) {
                 return (
                   <span
                     key={i}
-                    className={`club-mould${on ? ' is-on' : ''}${isNew ? ' is-new' : ''}${last ? ' is-gift' : ''}`}
-                    style={{ '--i': isNew ? i - (filled - fresh) : i } as CSSProperties}
-                    title={on ? view.slots[i] : undefined}
+                    className={`club-slot${on ? ' is-on' : ''}${isNew ? ' is-new' : ''}${last ? ' is-gift' : ''}`}
+                    style={{ '--i': isNew ? i - (filled - fresh) : 0 } as CSSProperties}
                   >
-                    <span className="club-mould__fill" aria-hidden="true" />
+                    {last ? (
+                      <>
+                        <GiftIcon />
+                        <span className="club-slot__offert">{c.offert}</span>
+                      </>
+                    ) : (
+                      <>
+                        <PralineIcon />
+                        {on ? (
+                          <span className="club-slot__badge">{view.slots[i]}</span>
+                        ) : (
+                          <span className="club-slot__num">{i + 1}</span>
+                        )}
+                      </>
+                    )}
                   </span>
                 );
               })}
             </span>
-            <span className="club-card__name club-card__name--back">{view.name || '\u00a0'}</span>
+            <span className="club-card__foot">
+              <span className="club-card__foot-row">
+                <span className="club-card__count">
+                  {filled}
+                  <small>/{CARD_EVERY}</small>
+                </span>
+                <span className="club-card__remain">
+                  {reward ? c.reward(formatMadLegal(reward.value_mad, lang)) : c.remain(remain)}
+                </span>
+              </span>
+              <span className="club-card__track">
+                <span style={{ width: `${(filled / CARD_EVERY) * 100}%` }} />
+              </span>
+              <span className="club-card__note">{live ? `${c.offer} · ${c.double}` : '\u00a0'}</span>
+            </span>
           </span>
         </button>
       </div>
 
       {card ? (
         <div className="club__after">
-          <dl className="club__rows">
-            {reward ? (
-              <div>
-                <dt>{c.gift}</dt>
-                <dd>
-                  {formatMadLegal(reward.value_mad, lang)} · {c.rewardHint}
-                </dd>
-              </div>
-            ) : (
-              <div>
-                <dt>{c.gift}</dt>
-                <dd>{c.remainShort(remain)}</dd>
-              </div>
-            )}
-            {live ? (
-              <div>
-                <dt>{c.offer}</dt>
-                <dd>{c.double}</dd>
-              </div>
-            ) : null}
-            {view.pending > 0 ? (
-              <div>
-                <dt>{c.pendingLabel}</dt>
-                <dd>{c.pending(view.pending)}</dd>
-              </div>
-            ) : null}
-          </dl>
+          {reward || view.pending > 0 ? (
+            <dl className="club__rows">
+              {reward ? (
+                <div>
+                  <dt>{c.gift}</dt>
+                  <dd>{c.rewardHint}</dd>
+                </div>
+              ) : null}
+              {view.pending > 0 ? (
+                <div>
+                  <dt>{c.pendingLabel}</dt>
+                  <dd>{c.pending(view.pending)}</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
           <button type="button" className="club__go" onClick={() => setFlipped((f) => !f)}>
             {flipped ? c.show : c.stamps}
           </button>

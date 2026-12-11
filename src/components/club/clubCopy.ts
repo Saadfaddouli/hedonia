@@ -1,7 +1,10 @@
 import type { Lang } from '../../i18n/locale';
 
 const FR = {
-  eyebrow: 'Carte fidélité',
+  eyebrow: 'E-Carte fidélité',
+  ruleA: 'Achats',
+  ruleB: 'Coffret offert',
+  offert: 'Offert',
   rule: '10 achats, le coffret signature offert',
   ruleMin: 'Un tampon dès 500 MAD',
   double: 'Jusqu’au 13/12',
@@ -16,7 +19,7 @@ const FR = {
   remain: (n: number) => (n === 1 ? 'Coffret offert au prochain achat' : `Coffret offert dans ${n} achats`),
   remainShort: (n: number) => (n === 1 ? 'Au prochain achat' : `Dans ${n} achats`),
   reward: (v: string) => `Coffret signature offert · ${v}`,
-  rewardHint: 'à retirer en boutique',
+  rewardHint: 'À retirer en boutique',
   stampsLabel: 'Tampons',
   pendingLabel: 'En attente',
   pending: (n: number) => (n === 1 ? '1 achat' : `${n} achats`),
@@ -28,7 +31,10 @@ const FR = {
 };
 
 const EN: typeof FR = {
-  eyebrow: 'Loyalty card',
+  eyebrow: 'E-Loyalty card',
+  ruleA: 'Purchases',
+  ruleB: 'Box on us',
+  offert: 'Gift',
   rule: '10 purchases, a signature box on us',
   ruleMin: 'One stamp from 500 MAD',
   double: 'Until 13/12',
@@ -43,7 +49,7 @@ const EN: typeof FR = {
   remain: (n) => (n === 1 ? 'Box on us at your next purchase' : `Box on us in ${n} purchases`),
   remainShort: (n) => (n === 1 ? 'Next purchase' : `In ${n} purchases`),
   reward: (v) => `Signature box on us · ${v}`,
-  rewardHint: 'collect in store',
+  rewardHint: 'Collect in store',
   stampsLabel: 'Stamps',
   pendingLabel: 'Pending',
   pending: (n) => (n === 1 ? '1 purchase' : `${n} purchases`),
@@ -55,7 +61,10 @@ const EN: typeof FR = {
 };
 
 const ES: typeof FR = {
-  eyebrow: 'Tarjeta fidelidad',
+  eyebrow: 'E-Tarjeta fidelidad',
+  ruleA: 'Compras',
+  ruleB: 'Caja regalo',
+  offert: 'Regalo',
   rule: '10 compras, la caja firma de regalo',
   ruleMin: 'Un sello desde 500 MAD',
   double: 'Hasta el 13/12',
@@ -70,7 +79,7 @@ const ES: typeof FR = {
   remain: (n) => (n === 1 ? 'Caja de regalo en la próxima compra' : `Caja de regalo en ${n} compras`),
   remainShort: (n) => (n === 1 ? 'Próxima compra' : `En ${n} compras`),
   reward: (v) => `Caja firma de regalo · ${v}`,
-  rewardHint: 'a recoger en tienda',
+  rewardHint: 'A recoger en tienda',
   stampsLabel: 'Sellos',
   pendingLabel: 'Pendiente',
   pending: (n) => (n === 1 ? '1 compra' : `${n} compras`),
