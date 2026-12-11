@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../../i18n/locale';
 import data from './stories.json';
 import './stories.css';
@@ -14,13 +14,15 @@ export type Story = {
 export const STORIES = data.items as Story[];
 
 export const STORY_COPY = {
-  fr: { open: 'Voir les stories Hédonia', hide: 'Masquer les stories', close: 'Fermer', sound: 'Son', prev: 'Story précédente', next: 'Story suivante' },
-  en: { open: 'Watch Hedonia stories', hide: 'Hide stories', close: 'Close', sound: 'Sound', prev: 'Previous story', next: 'Next story' },
-  es: { open: 'Ver las stories de Hedonia', hide: 'Ocultar stories', close: 'Cerrar', sound: 'Sonido', prev: 'Story anterior', next: 'Story siguiente' },
+  fr: { brand: 'Hédonia Épicerie Fine', open: 'Voir les stories Hédonia', hide: 'Masquer les stories', close: 'Fermer', sound: 'Son', prev: 'Story précédente', next: 'Story suivante' },
+  en: { brand: 'Hedonia Fine Grocery', open: 'Watch Hedonia stories', hide: 'Hide stories', close: 'Close', sound: 'Sound', prev: 'Previous story', next: 'Next story' },
+  es: { brand: 'Hedonia Ultramarinos Finos', open: 'Ver las stories de Hedonia', hide: 'Ocultar stories', close: 'Cerrar', sound: 'Sonido', prev: 'Story anterior', next: 'Story siguiente' },
 } as const;
 
-const loadViewer = () => import('./StoryViewer');
-const StoryViewer = lazy(loadViewer);
+type ViewerComponent = (typeof import('./StoryViewer'))['default'];
+let viewer: ViewerComponent | null = null;
+/** Pas de React.lazy : sa suspension retarde l'ouverture d'environ 300 ms même module chargé. */
+const loadViewer = () => import('./StoryViewer').then((m) => (viewer = m.default));
 
 const OFF_KEY = 'hd-stories-off';
 const SEEN_KEY = 'hd-stories-seen';
@@ -51,8 +53,11 @@ export default function StoriesPip({ lang }: { lang: Lang }) {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
     idle(() => {
-      setShown(true);
-      if (!conn?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) setLive(true);
+      void loadViewer();
+      window.setTimeout(() => {
+        setShown(true);
+        if (!conn?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches) setLive(true);
+      }, 900);
     });
   }, []);
 
@@ -74,6 +79,7 @@ export default function StoriesPip({ lang }: { lang: Lang }) {
   }, []);
 
   if (!ready) return null;
+  const StoryViewer = viewer;
 
   return (
     <>
@@ -86,7 +92,11 @@ export default function StoriesPip({ lang }: { lang: Lang }) {
           aria-haspopup="dialog"
           onPointerEnter={() => void loadViewer()}
           onFocus={() => void loadViewer()}
-          onClick={() => setOpen({ start: allSeen ? 0 : firstUnseen })}
+          onClick={() => {
+            const start = allSeen ? 0 : firstUnseen;
+            if (viewer) setOpen({ start });
+            else void loadViewer().then(() => setOpen({ start }));
+          }}
         >
           {live && preview.type === 'video' ? (
             <video
@@ -118,16 +128,14 @@ export default function StoriesPip({ lang }: { lang: Lang }) {
           </svg>
         </button>
       </div>
-      {open ? (
-        <Suspense fallback={null}>
-          <StoryViewer
-            stories={STORIES}
-            start={open.start}
-            lang={lang}
-            getOrigin={() => faceRef.current?.getBoundingClientRect() ?? null}
-            onClose={onClose}
-          />
-        </Suspense>
+      {open && StoryViewer ? (
+        <StoryViewer
+          stories={STORIES}
+          start={open.start}
+          lang={lang}
+          getOrigin={() => faceRef.current?.getBoundingClientRect() ?? null}
+          onClose={onClose}
+        />
       ) : null}
     </>
   );

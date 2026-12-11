@@ -1,0 +1,252 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HouseLine from '../components/seo/HouseLine.astro';
+import ProductGallery from '../components/shop/ProductGallery';
+import ProductDismiss from '../components/shop/ProductDismiss';
+import BundleBuyBox from '../components/shop/BundleBuyBox';
+import { ui } from '../i18n/copy';
+import { localePath, type Lang } from '../i18n/locale';
+import { productShots } from '../lib/catalog';
+import { allProducts, breadcrumbJsonLd, clip, collectionPath, productPath } from '../lib/seo';
+import { bundleImage, bundleTiers, type BundleDef } from '../lib/bundles';
+
+interface Props {
+  def: BundleDef;
+  lang: Lang;
+}
+
+const { def, lang } = Astro.props;
+const t = ui(lang);
+const c = def.copy[lang];
+const products = allProducts();
+const tiers = bundleTiers(def, products);
+const parts = tiers[0]?.parts ?? [];
+const hero = bundleImage(def);
+const shots = [hero, ...parts.map((p) => productShots(p.product, 1)[0]).filter(Boolean)];
+const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
+const path = localePath(lang, def.slug);
+const canonical = `https://hedonia.ma${path}`;
+const low = tiers[0]?.priceMad;
+const brand = lang === 'en' ? 'Hedonia' : 'Hédonia';
+const title = `${c.name} — ${c.collection} — ${brand}`;
+const offerJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: c.name,
+  description: c.blurb,
+  image: [hero],
+  brand: { '@type': 'Brand', name: brand },
+  isRelatedTo: parts.map((p) => ({ '@type': 'Product', name: p.product.name, url: `https://hedonia.ma${productPath(p.product.id, lang)}` })),
+  offers: {
+    '@type': 'AggregateOffer',
+    priceCurrency: 'MAD',
+    lowPrice: low,
+    highPrice: tiers.at(-1)?.priceMad,
+    offerCount: tiers.length,
+    availability: 'https://schema.org/InStock',
+    url: canonical,
+  },
+};
+---
+
+<BaseLayout
+  title={title}
+  description={clip(`${c.blurb} ${c.offer}`)}
+  canonical={canonical}
+  ogImage={hero}
+  ogImageAlt={c.name}
+  ogType="product"
+  lang={lang}
+  path={def.slug}
+  jsonLd={[
+    breadcrumbJsonLd([
+      { name: t.catalogue, path: home },
+      { name: c.collection, path: collectionPath(def.collectionId, lang) },
+      { name: c.name, path },
+    ]),
+    offerJsonLd,
+  ]}
+>
+  {low != null ? <meta slot="head" property="product:price:amount" content={String(low)} /> : null}
+  {low != null ? <meta slot="head" property="product:price:currency" content="MAD" /> : null}
+  <link slot="head" rel="preload" as="image" href={hero.replace(/\.jpg$/, '.avif')} type="image/avif" fetchpriority="high" />
+
+  <article class="pdp bundle">
+    <ProductDismiss client:load href={`${home}#fam-${def.collectionId}`} lang={lang} />
+
+    <nav class="pdp__crumb" aria-label="Breadcrumb">
+      <a href={home}>{t.catalogue}</a>
+      <span aria-hidden="true">/</span>
+      <a href={`${home}#fam-${def.collectionId}`}>{c.collection}</a>
+      <span aria-hidden="true">/</span>
+      <span>{c.name}</span>
+    </nav>
+
+    <div class="pdp__grid">
+      <ProductGallery client:load shots={shots} alt={c.name} lang={lang} />
+
+      <div class="pdp__info">
+        <h1 class="pdp__title">{c.name}</h1>
+        <p class="pdp__blurb">{c.blurb}</p>
+
+        <ul class="bundle-set" aria-label={c.composed}>
+          {
+            parts.map((p, i) => (
+              <>
+                {i > 0 ? (
+                  <li class="bundle-set__plus" aria-hidden="true">
+                    +
+                  </li>
+                ) : null}
+                <li class="bundle-set__item" style={`--i:${i}`}>
+                  <a href={productPath(p.product.id, lang)}>
+                    <img src={productShots(p.product, 1)[0]?.replace(/\.(png|jpe?g)$/i, '.webp')} alt="" width="120" height="120" loading="lazy" decoding="async" />
+                    <span>{p.product.name.replace(/^BOITE\s+/i, '')}</span>
+                    <small>{(p.product.dimensions || '').replace(/x/gi, '×')} cm</small>
+                  </a>
+                </li>
+              </>
+            ))
+          }
+        </ul>
+
+        <BundleBuyBox
+          client:load
+          bundleId={def.id}
+          name={c.name}
+          tiers={tiers}
+          labels={{ tiers: c.tiers, cta: c.cta, offer: c.offer, save: c.save }}
+          discount={def.discount}
+          lang={lang}
+        />
+      </div>
+    </div>
+
+    <HouseLine lang={lang} />
+  </article>
+</BaseLayout>
+
+<style is:global>
+  html:has(.pdp),
+  body:has(.pdp) {
+    background: #fff;
+    background-image: none;
+  }
+
+  .bundle-set {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin: 1.6rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bundle-set__item {
+    flex: 1;
+    min-width: 0;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: bundle-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation-delay: calc(0.15s + var(--i) * 0.12s);
+  }
+
+  .bundle-set__item a {
+    display: grid;
+    gap: 0.2rem;
+    color: inherit;
+    text-decoration: none;
+    text-align: center;
+  }
+
+  .bundle-set__item img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    background: #f4ece1;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bundle-set__item a:hover img {
+    transform: scale(1.04);
+  }
+
+  .bundle-set__item span {
+    margin-top: 0.45rem;
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .bundle-set__item small {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 300;
+    letter-spacing: 0.03em;
+    color: #5c5c5c;
+  }
+
+  .bundle-set__plus {
+    align-self: center;
+    margin-top: -2.4rem;
+    font-family: var(--font-serif);
+    font-size: 1.3rem;
+    font-weight: 300;
+    color: #b31f24;
+  }
+
+  .bundle-buy__offer {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    font-style: italic;
+    color: #1a1a1a;
+  }
+
+  .bundle-buy__offer span {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 0.66rem;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #b31f24;
+  }
+
+  .bundle-buy__was {
+    margin-right: 0.35rem;
+    font-size: 0.82rem;
+    color: #8a8a8a;
+    text-decoration-thickness: 1px;
+  }
+
+  .bundle-buy__kg {
+    white-space: nowrap;
+  }
+
+  .bundle-buy__add {
+    width: 100%;
+  }
+
+  @keyframes bundle-rise {
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bundle-set__item {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

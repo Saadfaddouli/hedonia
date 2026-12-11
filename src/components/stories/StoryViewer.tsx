@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import type { Lang } from '../../i18n/locale';
 import { STORY_COPY, type Story } from './StoriesPip';
+import { STORY_CTAS } from './storyCtas';
 
 type Props = {
   stories: Story[];
@@ -14,8 +15,14 @@ type Props = {
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const HOLD_MS = 200;
 
-function insetFrom(stage: DOMRect, o: DOMRect) {
-  return `inset(${o.top - stage.top}px ${stage.right - o.right}px ${stage.bottom - o.bottom}px ${o.left - stage.left}px round 12px)`;
+/** Scène et vignette sont toutes deux en 9:16 : une échelle uniforme suffit, pas de déformation. */
+function pipFrame(stage: DOMRect, o: DOMRect): Keyframe {
+  const s = o.width / stage.width;
+  return {
+    transformOrigin: '0 0',
+    transform: `translate(${o.left - stage.left}px, ${o.top - stage.top}px) scale(${s})`,
+    borderRadius: `${12 / s}px`,
+  };
 }
 
 export default function StoryViewer({ stories, start, lang, getOrigin, onClose }: Props) {
@@ -35,6 +42,7 @@ export default function StoryViewer({ stories, start, lang, getOrigin, onClose }
   const reduced = typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const story = stories[i];
+  const cta = STORY_CTAS[story.id];
 
   const close = useCallback(
     (mode: 'pip' | 'down' = 'pip', fromHistory = false) => {
@@ -49,20 +57,23 @@ export default function StoryViewer({ stories, start, lang, getOrigin, onClose }
       };
       if (!stage || !root || reduced) return done();
       const origin = getOrigin();
-      root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: EASE, fill: 'forwards' });
+      root
+        .querySelectorAll('.hd-sv__bg, .hd-sv__peek, .hd-sv__top, .hd-sv__cta')
+        .forEach((el) => el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 300, easing: EASE, fill: 'forwards' }));
       if (mode === 'pip' && origin) {
-        const r = stage.getBoundingClientRect();
         stage.style.transform = '';
+        const r = stage.getBoundingClientRect();
+        const radius = getComputedStyle(stage).borderRadius;
         stage
-          .animate([{ clipPath: 'inset(0px round 0px)' }, { clipPath: insetFrom(r, origin) }], {
-            duration: 380,
+          .animate([{ transformOrigin: '0 0', transform: 'none', borderRadius: radius }, pipFrame(r, origin)], {
+            duration: 420,
             easing: EASE,
             fill: 'forwards',
           })
           .finished.then(done, done);
       } else {
         stage
-          .animate([{ transform: stage.style.transform || 'none' }, { transform: 'translateY(60%) scale(0.86)' }], {
+          .animate([{ transform: stage.style.transform || 'none', opacity: 1 }, { transform: 'translateY(60%) scale(0.86)', opacity: 0 }], {
             duration: 300,
             easing: EASE,
             fill: 'forwards',
@@ -93,10 +104,14 @@ export default function StoryViewer({ stories, start, lang, getOrigin, onClose }
     const stage = stageRef.current;
     const origin = getOrigin();
     if (!stage || reduced) return;
-    rootRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: EASE });
+    rootRef.current?.querySelector('.hd-sv__bg')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: EASE });
+    rootRef.current
+      ?.querySelectorAll('.hd-sv__peek, .hd-sv__top, .hd-sv__cta')
+      .forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: 280, easing: EASE, fill: 'backwards' }));
     if (origin) {
-      stage.animate([{ clipPath: insetFrom(stage.getBoundingClientRect(), origin) }, { clipPath: 'inset(0px round 0px)' }], {
-        duration: 460,
+      const radius = getComputedStyle(stage).borderRadius;
+      stage.animate([pipFrame(stage.getBoundingClientRect(), origin), { transformOrigin: '0 0', transform: 'none', borderRadius: radius }], {
+        duration: 560,
         easing: EASE,
       });
     }
@@ -193,7 +208,7 @@ export default function StoryViewer({ stories, start, lang, getOrigin, onClose }
   const g = useRef({ x: 0, y: 0, dx: 0, dy: 0, axis: '' as '' | 'x' | 'y', timer: 0, held: false, on: false });
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as Element).closest('button')) return;
+    if ((e.target as Element).closest('button, a')) return;
     const s = g.current;
     Object.assign(s, { x: e.clientX, y: e.clientY, dx: 0, dy: 0, axis: '', held: false, on: true });
     try {
@@ -299,6 +314,16 @@ export default function StoryViewer({ stories, start, lang, getOrigin, onClose }
           );
         })}
 
+        {cta ? (
+          <a key={story.id} className="hd-sv__cta" href={cta.href(lang)}>
+            {cta.image ? <img src={cta.image} alt="" width="34" height="42" /> : null}
+            <span>{cta.label[lang]}</span>
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M3.5 8.5l5-5M4.5 3.5h4v4" />
+            </svg>
+          </a>
+        ) : null}
+
         <div className="hd-sv__top">
           <div className="hd-sv__bars">
             {stories.map((s, k) => (
@@ -313,7 +338,7 @@ export default function StoryViewer({ stories, start, lang, getOrigin, onClose }
           </div>
           <div className="hd-sv__head">
             <img className="hd-sv__avatar" src="/images/apple-touch-icon.png" alt="" width="28" height="28" />
-            <span className="hd-sv__name">Hédonia</span>
+            <span className="hd-sv__name">{t.brand}</span>
             {story.type === 'video' ? (
               <button
                 type="button"
