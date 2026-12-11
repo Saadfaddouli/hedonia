@@ -311,7 +311,7 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
       <CartDrawer lang={lang} />
       {clubOpen ? (
         <Suspense fallback={null}>
-          <ClubAside lang={lang} open={clubOpen} onClose={() => setClubOpen(false)} source="topbar" />
+          <ClubAside lang={lang} open={clubOpen} onClose={() => setClubOpen(false)} />
         </Suspense>
       ) : null}
     </>

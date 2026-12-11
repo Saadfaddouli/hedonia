@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import PhoneInput, { isValidPhoneNumber, type Value as PhoneValue } from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import type { Lang } from '../../i18n/locale';
@@ -12,6 +12,7 @@ import {
   readClubPhone,
   type LoyaltyCard,
 } from '../../lib/loyalty';
+import { CardFront, useCardTilt } from './CardFront';
 import { clubCopy } from './clubCopy';
 
 const SEEN_KEY = 'hedonia-card-seen';
@@ -107,7 +108,7 @@ export default function ClubCard({ lang }: { lang: Lang }) {
   const [phone, setPhone] = useState<PhoneValue | undefined>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const tiltRef = useRef<HTMLDivElement>(null);
+  const tilt = useCardTilt<HTMLDivElement>();
   const [hold, setHold] = useState(false);
 
   useEffect(() => {
@@ -159,27 +160,6 @@ export default function ClubCard({ lang }: { lang: Lang }) {
     }
   }
 
-  function onTilt(e: PointerEvent<HTMLDivElement>) {
-    const el = tiltRef.current;
-    if (!el || e.pointerType === 'touch') return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);
-    el.style.setProperty('--ry', `${(x - 0.5) * 16}deg`);
-    el.style.setProperty('--gx', `${x * 100}%`);
-    el.style.setProperty('--gy', `${y * 100}%`);
-    el.dataset.tilt = 'on';
-  }
-
-  function onTiltEnd() {
-    const el = tiltRef.current;
-    if (!el) return;
-    el.style.setProperty('--rx', '0deg');
-    el.style.setProperty('--ry', '0deg');
-    delete el.dataset.tilt;
-  }
-
   const view = card || DEMO;
   const filled = Math.min(view.slots.length, CARD_EVERY);
   const remain = CARD_EVERY - filled;
@@ -191,12 +171,12 @@ export default function ClubCard({ lang }: { lang: Lang }) {
       </h1>
 
       <div
-        ref={tiltRef}
+        ref={tilt.ref}
         className="club__stage"
-        onPointerMove={onTilt}
+        onPointerMove={tilt.onPointerMove}
         onPointerEnter={() => setHold(true)}
         onPointerLeave={() => {
-          onTiltEnd();
+          tilt.onPointerLeave();
           setHold(false);
         }}
         onFocus={() => setHold(true)}
@@ -209,20 +189,7 @@ export default function ClubCard({ lang }: { lang: Lang }) {
           aria-label={c.flip}
           disabled={!card}
         >
-          <span className="club-card__face club-card__face--front">
-            <span className="club-card__zellige" aria-hidden="true" />
-            <span className="club-card__sheen" aria-hidden="true" />
-            <span className="club-card__top">
-              <img className="club-card__logo" src="/images/hedonia-lockup.svg" alt="Hédonia" width={168} height={51} />
-              <span className="club-card__hello">{c.eyebrow}</span>
-            </span>
-            <span className="club-card__bottom">
-              <span className="club-card__holder">
-                <span className="club-card__name">{view.name || '\u00a0'}</span>
-                {card ? null : <span className="club-card__since">{c.ruleMin}</span>}
-              </span>
-            </span>
-          </span>
+          <CardFront eyebrow={c.eyebrow} name={view.name} sub={card ? null : c.ruleMin} />
 
           <span className="club-card__face club-card__face--back">
             <span className="club-card__zellige" aria-hidden="true" />

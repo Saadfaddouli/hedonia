@@ -910,6 +910,29 @@ body:has(.boutique.is-opening) .site-header__brand {
   z-index: 46;
 }
 
+.nl-aside--club .nl-aside__media {
+  display: grid;
+  place-items: center;
+  background: #f4ece1;
+}
+
+.nl-aside__card {
+  --club-w: 78%;
+  --club-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  display: block;
+  text-decoration: none;
+}
+
+.nl-aside__card .club-card__face {
+  border-radius: 0.95rem;
+}
+
+.nl-aside__cta {
+  display: inline-block;
+  margin-top: 0.9rem;
+  text-decoration: none;
+}
+
 .nl-aside__close {
   position: absolute;
   top: 0.55rem;
@@ -932,7 +955,7 @@ body:has(.boutique.is-opening) .site-header__brand {
   background: #111;
 }
 
-.nl-aside__media img {
+.nl-aside__media > img {
   display: block;
   width: 100%;
   height: 100%;
@@ -4299,7 +4322,7 @@ body:has(.order--checkout) .cart-scrim {
   background: #f4ece1;
 }
 
-.nl-aside--perso .nl-aside__media img {
+.nl-aside--perso .nl-aside__media > img {
   object-fit: contain;
   padding: 1.6rem 1.1rem 0.85rem;
 }
