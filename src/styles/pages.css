@@ -1790,6 +1790,49 @@ body:has(.order--checkout) .cart-scrim {
   border-bottom-color: #b31f24;
 }
 
+.order__gift-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.35rem 0 0;
+  font-family: var(--font-sans, "Jost", sans-serif);
+  font-size: 0.72rem;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #141414;
+  cursor: pointer;
+}
+
+.order__gift-toggle--sub {
+  margin: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: #5c5c5c;
+}
+
+.order__gift-toggle input {
+  appearance: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0;
+  border: 1px solid rgba(20, 20, 20, 0.4);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.order__gift-toggle input:checked {
+  border-color: #b31f24;
+  background: #b31f24;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.order__gift-toggle input:focus-visible {
+  outline: 1px solid #b31f24;
+  outline-offset: 2px;
+}
+
 .order__field--addr > span {
   display: block;
   font-family: var(--font-sans, "Jost", sans-serif);

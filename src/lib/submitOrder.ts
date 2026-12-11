@@ -24,6 +24,10 @@ export type OrderDraft = {
   lng: number | null;
   placeLabel?: string;
   cardMessage?: string;
+  isGift?: boolean;
+  recipientName?: string;
+  recipientPhone?: string;
+  hidePrices?: boolean;
   paymentMethod: PaymentMethod;
   purchaseOrderPath?: string | null;
 };
@@ -62,6 +66,10 @@ export async function submitOrder(draft: OrderDraft): Promise<OrderReceipt> {
       client_ice: draft.ice || null,
       want_invoice: Boolean(draft.wantInvoice),
       card_message: draft.cardMessage || null,
+      is_gift: Boolean(draft.isGift),
+      recipient_name: draft.recipientName || null,
+      recipient_phone: draft.recipientPhone || null,
+      hide_prices: Boolean(draft.hidePrices),
       purchase_order_path: draft.purchaseOrderPath || null,
     },
   });

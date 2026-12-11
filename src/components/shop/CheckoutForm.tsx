@@ -43,6 +43,7 @@ type ReceiptView = {
   paymentMethod: PaymentMethod;
   deliveryFee: number;
   deliveryPending: boolean;
+  giftTo: string;
 };
 
 type GeoSpot = {
@@ -163,6 +164,7 @@ function QuoteSheet({
   paymentMethod,
   deliveryFee,
   deliveryPending,
+  giftTo = '',
   moneyMad,
   moneyTarget,
   fxForeign,
@@ -188,6 +190,7 @@ function QuoteSheet({
   paymentMethod: PaymentMethod;
   deliveryFee: number;
   deliveryPending: boolean;
+  giftTo?: string;
   moneyMad: (n: number) => string;
   moneyTarget: (n: number) => string;
   fxForeign: boolean;
@@ -262,6 +265,11 @@ function QuoteSheet({
             {contactName.trim() ? <p>{contactName.trim()}</p> : null}
             {phone.trim() ? <p>{phone.trim()}</p> : null}
             {address.trim() ? <p>{address.trim()}</p> : null}
+            {giftTo.trim() ? (
+              <p>
+                {t.giftTo} · {giftTo.trim()}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -425,6 +433,10 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const [phone, setPhone] = useState<PhoneValue | undefined>();
   const [address, setAddress] = useState('');
   const [cardMessage, setCardMessage] = useState('');
+  const [gift, setGift] = useState(false);
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientPhone, setRecipientPhone] = useState<PhoneValue | undefined>();
+  const [hidePrices, setHidePrices] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('onsite');
   const [poFile, setPoFile] = useState<File | null>(null);
   const [geo, setGeo] = useState<GeoSpot | null>(null);
@@ -472,6 +484,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
   const needsPlace = fulfillment !== 'pickup';
   const tel = phone?.trim() || '';
   const canPdf = name.trim().length >= 2 && Boolean(tel) && isValidPhoneNumber(tel);
+  const isGift = party === 'person' && gift;
   const iceDigits = onlyDigits(ice);
   const iceSoftInvalid = party === 'company' && iceDigits.length > 0 && iceDigits.length !== ICE_DIGITS;
 
@@ -551,6 +564,10 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
     if (contactName.length < 2) return t.needName;
     if (!tel || !isValidPhoneNumber(tel)) return t.needPhone;
     if (needsPlace && address.trim().length < 4) return t.needAddress;
+    if (isGift) {
+      if (recipientName.trim().length < 2) return t.needRecipient;
+      if (recipientPhone && !isValidPhoneNumber(recipientPhone)) return t.needRecipientPhone;
+    }
     if (party === 'company') {
       if (company.trim().length < 2) return t.needCompany;
       if (!isIceValid(ice)) return t.needIceFormat;
@@ -618,6 +635,10 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
         lng: useGeo && geo ? geo.lng : null,
         placeLabel: useGeo && geo ? geo.label : quoteRef,
         cardMessage: cardMessage.trim(),
+        isGift,
+        recipientName: isGift ? recipientName.trim() : '',
+        recipientPhone: isGift ? recipientPhone || '' : '',
+        hidePrices: isGift && hidePrices,
         paymentMethod,
         purchaseOrderPath,
       });
@@ -637,6 +658,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
         paymentMethod,
         deliveryFee: Number(result.delivery_fee_mad ?? deliveryFee) || 0,
         deliveryPending: Boolean(result.fee_pending),
+        giftTo: isGift ? recipientName.trim() : '',
       });
       setClubDone(readClubJoined());
       clear();
@@ -710,6 +732,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               paymentMethod={receipt.paymentMethod}
               deliveryFee={receipt.deliveryFee}
               deliveryPending={receipt.deliveryPending}
+              giftTo={receipt.giftTo}
               moneyMad={checkoutMoney.mad}
               moneyTarget={checkoutMoney.target}
               fxForeign={checkoutMoney.foreign}
@@ -834,6 +857,7 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
               paymentMethod={paymentMethod}
               deliveryFee={deliveryFee}
               deliveryPending={deliveryPending}
+              giftTo={isGift ? recipientName : ''}
               moneyMad={checkoutMoney.mad}
               moneyTarget={checkoutMoney.target}
               fxForeign={checkoutMoney.foreign}
@@ -978,6 +1002,43 @@ export default function CheckoutForm({ lang = 'fr' }: { lang?: Lang }) {
                   {ENTITY.street} · {ENTITY.locality}
                 </p>
               )}
+
+              {party === 'person' ? (
+                <label className="order__gift-toggle">
+                  <input type="checkbox" checked={gift} onChange={(e) => setGift(e.target.checked)} />
+                  {t.giftToggle}
+                </label>
+              ) : null}
+
+              {isGift ? (
+                <>
+                  <label className="order__field">
+                    <span className="sr-only">{t.giftRecipient}</span>
+                    <input
+                      value={recipientName}
+                      onChange={(e) => setRecipientName(e.target.value)}
+                      autoComplete="off"
+                      placeholder={t.giftRecipient}
+                    />
+                  </label>
+                  <label className="order__field">
+                    <span className="sr-only">{t.giftRecipientPhone}</span>
+                    <PhoneInput
+                      international
+                      defaultCountry="MA"
+                      countryCallingCodeEditable={false}
+                      value={recipientPhone}
+                      onChange={setRecipientPhone}
+                      placeholder={t.giftRecipientPhone}
+                      className="order__phone"
+                    />
+                  </label>
+                  <label className="order__gift-toggle order__gift-toggle--sub">
+                    <input type="checkbox" checked={hidePrices} onChange={(e) => setHidePrices(e.target.checked)} />
+                    {t.giftHidePrices}
+                  </label>
+                </>
+              ) : null}
 
               {party === 'person' ? (
                 <label className="order__field order__field--message">
