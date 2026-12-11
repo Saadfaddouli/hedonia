@@ -22,6 +22,8 @@ export default function NewsletterAside({ lang = 'fr' }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [phone, setPhone] = useState<PhoneValue | undefined>();
+  const [name, setName] = useState('');
+  const [existed, setExisted] = useState(false);
 
   useEffect(() => {
     try {
@@ -87,7 +89,12 @@ export default function NewsletterAside({ lang = 'fr' }: Props) {
     }
     setBusy(true);
     try {
-      await joinLoyaltyClub({ phone: tel, lang, source: 'newsletter' });
+      const card = await joinLoyaltyClub({ phone: tel, contactName: name, lang, source: 'newsletter' });
+      if (card.existed) {
+        setExisted(true);
+        setBusy(false);
+        return;
+      }
       window.location.href = localePath(lang, '/club');
     } catch {
       setError(en ? 'Connection failed. Try again.' : 'Connexion impossible. Réessayez.');
@@ -116,11 +123,26 @@ export default function NewsletterAside({ lang = 'fr' }: Props) {
           {en ? 'Subscribe and receive a delicious gift' : 'Inscrivez-vous et recevez un délicieux cadeau'}
         </h2>
 
-        {done ? (
+        {existed ? (
+          <p className="nl-aside__done">
+            {en ? 'Card already exists.' : 'Carte déjà existante.'}{' '}
+            <a href={localePath(lang, '/club')}>{en ? 'See my card' : 'Voir ma carte'}</a>
+          </p>
+        ) : done ? (
           <form className="nl-aside__form" onSubmit={onCard} noValidate>
             <p className="nl-aside__done">
               {en ? 'Your loyalty card: 10 purchases, a signature box on us.' : 'Votre carte fidélité : 10 achats, le coffret signature offert.'}
             </p>
+            <input
+              className="nl-aside__input"
+              type="text"
+              name="name"
+              autoComplete="name"
+              placeholder={en ? 'Name' : 'Nom'}
+              aria-label={en ? 'Name' : 'Nom'}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
             <PhoneInput
               international
               defaultCountry="MA"

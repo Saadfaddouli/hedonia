@@ -1,6 +1,15 @@
 import type { Lang } from '../../i18n/locale';
 
 const FR = {
+  how: [
+    { icon: 'bag', text: 'Un achat dès 500 MAD = un tampon' },
+    { icon: 'store', text: 'Tampon validé à la commande payée ou en boutique' },
+    { icon: 'gift', text: '10 tampons = le coffret signature offert' },
+    { icon: 'coin', text: 'Valeur : la moyenne de vos 10 achats, jusqu’à 1 000 MAD' },
+  ],
+  double2: 'Achats comptés double jusqu’au 13/12',
+  exists: 'Carte déjà existante.',
+  seeCard: 'Voir ma carte',
   eyebrow: 'E-Carte fidélité',
   ruleA: 'Achats',
   ruleB: 'Coffret offert',
@@ -31,6 +40,15 @@ const FR = {
 };
 
 const EN: typeof FR = {
+  how: [
+    { icon: 'bag', text: 'One purchase from 500 MAD = one stamp' },
+    { icon: 'store', text: 'Stamped once the order is paid, or in store' },
+    { icon: 'gift', text: '10 stamps = the signature box on us' },
+    { icon: 'coin', text: 'Value: the average of your 10 purchases, up to 1,000 MAD' },
+  ],
+  double2: 'Purchases count double until 13/12',
+  exists: 'Card already exists.',
+  seeCard: 'See my card',
   eyebrow: 'E-Loyalty card',
   ruleA: 'Purchases',
   ruleB: 'Box on us',
@@ -61,6 +79,15 @@ const EN: typeof FR = {
 };
 
 const ES: typeof FR = {
+  how: [
+    { icon: 'bag', text: 'Una compra desde 500 MAD = un sello' },
+    { icon: 'store', text: 'Sello validado al pagar el pedido o en tienda' },
+    { icon: 'gift', text: '10 sellos = la caja firma de regalo' },
+    { icon: 'coin', text: 'Valor: la media de sus 10 compras, hasta 1.000 MAD' },
+  ],
+  double2: 'Compras cuentan doble hasta el 13/12',
+  exists: 'La tarjeta ya existe.',
+  seeCard: 'Ver mi tarjeta',
   eyebrow: 'E-Tarjeta fidelidad',
   ruleA: 'Compras',
   ruleB: 'Caja regalo',

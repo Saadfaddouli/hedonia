@@ -787,3 +787,59 @@
   outline-offset: 4px;
   border-radius: 1.1rem;
 }
+
+.club__link {
+  justify-self: center;
+  margin-top: 0.4rem;
+  padding: 0 0 0.35rem;
+  border: 0;
+  border-bottom: 1px solid #b31f24;
+  background: none;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #141414;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.club__link:hover {
+  color: #b31f24;
+}
+
+.club__link:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.club__how {
+  width: var(--club-w);
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(20, 20, 20, 0.08);
+}
+
+.club__how li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid rgba(20, 20, 20, 0.08);
+  font-size: 0.82rem;
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+.club__how-icon {
+  flex: 0 0 auto;
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: #b31f24;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -116,10 +116,10 @@ export default function ClubAside({
           {!live
             ? t.clubPostLine
             : lang === 'en'
-              ? `Double stamps until ${clubEndsLabel(lang)}`
+              ? `Purchases count double until ${clubEndsLabel(lang)}`
               : lang === 'es'
-                ? `Sellos dobles hasta el ${clubEndsLabel(lang)}`
-                : `Tampons doublés jusqu’au ${clubEndsLabel(lang)}`}
+                ? `Compras cuentan doble hasta el ${clubEndsLabel(lang)}`
+                : `Achats comptés double jusqu’au ${clubEndsLabel(lang)}`}
         </h2>
         {live ? <p className="nl-aside__hint">{t.clubPostLine}</p> : null}
 

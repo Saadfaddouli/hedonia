@@ -63,6 +63,7 @@ const CARD_TOKEN_KEY = 'hedonia-card-token';
 
 export type LoyaltyCard = {
   token?: string;
+  existed?: boolean;
   card_token: string;
   name: string | null;
   phone: string;

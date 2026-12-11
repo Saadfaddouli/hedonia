@@ -64,6 +64,21 @@ function GiftIcon() {
   );
 }
 
+const HOW_PATHS: Record<string, string> = {
+  bag: 'M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2',
+  coin: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM14.5 9.5c-.4-1-1.3-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.5-2.5-1.5M12 6.5v11',
+  gift: 'M4 9h16v4H4zM6 13h12v8H6zM12 9v12M12 9c-2-4-7-4-6-1s6 1 6 1c0 0 5 2 6-1s-4-3-6 1z',
+  store: 'M4 10h16M5 10l1-5h12l1 5M6 10v10h12V10M10 20v-5h4v5',
+};
+
+function HowIcon({ name }: { name: string }) {
+  return (
+    <svg className="club__how-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={HOW_PATHS[name]} />
+    </svg>
+  );
+}
+
 function Barcode({ code }: { code: string }) {
   const bars: { x: number; w: number }[] = [];
   let x = 0;
@@ -135,13 +150,6 @@ export default function ClubCard({ lang }: { lang: Lang }) {
     } finally {
       setBusy(false);
     }
-  }
-
-  function onNotMe() {
-    forgetCard();
-    writeSeen(0);
-    setFlipped(false);
-    setCard(null);
   }
 
   function onTilt(e: PointerEvent<HTMLDivElement>) {
@@ -277,11 +285,8 @@ export default function ClubCard({ lang }: { lang: Lang }) {
               ) : null}
             </dl>
           ) : null}
-          <button type="button" className="club__go" onClick={() => setFlipped((f) => !f)}>
+          <button type="button" className="club__link" onClick={() => setFlipped((f) => !f)}>
             {flipped ? c.show : c.stamps}
-          </button>
-          <button type="button" className="club__quiet" onClick={onNotMe}>
-            {c.notMe}
           </button>
         </div>
       ) : booting ? null : (
@@ -306,10 +311,21 @@ export default function ClubCard({ lang }: { lang: Lang }) {
             numberInputProps={{ name: 'phone', autoComplete: 'tel', 'aria-label': c.phone }}
           />
           {error ? <p className="club__error">{error}</p> : null}
-          <button type="submit" className="club__go" disabled={busy}>
+          <button type="submit" className="club__link" disabled={busy}>
             {busy ? c.opening : c.open}
           </button>
         </form>
+      )}
+
+      {booting ? null : (
+        <ul className="club__how">
+          {c.how.map((step) => (
+            <li key={step.icon}>
+              <HowIcon name={step.icon} />
+              <span>{step.text}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

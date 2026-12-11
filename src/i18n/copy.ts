@@ -345,7 +345,7 @@ const UI = {
     printPdf: 'Document PDF',
     printTitle: 'Panier Hédonia',
     clubTeaser: 'Carte fidélité',
-    clubLine: 'Tampons doublés jusqu’au 13/12.',
+    clubLine: 'Achats comptés double jusqu’au 13/12',
     clubOfferShort: 'Tampon ×2',
     clubActivate: 'Ouvrir ma carte',
     clubDone: 'Votre carte est ouverte.',
@@ -531,7 +531,7 @@ const UI = {
     printPdf: 'PDF document',
     printTitle: 'Hedonia bag',
     clubTeaser: 'Loyalty card',
-    clubLine: 'Double stamps until 13/12.',
+    clubLine: 'Purchases count double until 13/12',
     clubOfferShort: 'Stamp ×2',
     clubActivate: 'Open my card',
     clubDone: 'Your card is open.',
@@ -717,7 +717,7 @@ const UI = {
     printPdf: 'Documento PDF',
     printTitle: 'Cesta Hédonia',
     clubTeaser: 'Tarjeta fidelidad',
-    clubLine: 'Sellos dobles hasta el 13/12.',
+    clubLine: 'Compras cuentan doble hasta el 13/12',
     clubOfferShort: 'Sello ×2',
     clubActivate: 'Abrir mi tarjeta',
     clubDone: 'Su tarjeta está abierta.',
@@ -879,7 +879,7 @@ export function topbarCopy(lang: Lang) {
       promos: [
         {
           id: 'club',
-          text: 'LOYALTY CARD — Double stamps until 13/12.',
+          text: 'Purchases count double until 13/12',
           action: 'club' as const,
         },
         ...TOPBAR_BRANDS_EN,
@@ -904,7 +904,7 @@ export function topbarCopy(lang: Lang) {
       promos: [
         {
           id: 'club',
-          text: 'TARJETA FIDELIDAD — Sellos dobles hasta el 13/12.',
+          text: 'Compras cuentan doble hasta el 13/12',
           action: 'club' as const,
         },
         ...TOPBAR_BRANDS_ES,
@@ -928,7 +928,7 @@ export function topbarCopy(lang: Lang) {
     promos: [
       {
         id: 'club',
-        text: 'CARTE FIDÉLITÉ — Tampons doublés jusqu’au 13/12.',
+        text: 'Achats comptés double jusqu’au 13/12',
         action: 'club' as const,
       },
       ...TOPBAR_BRANDS_FR,
