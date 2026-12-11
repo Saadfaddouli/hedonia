@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SHOP_ONLINE } from '../../lib/shop';
 import { packageLabel } from '../../lib/catalog';
 import { mediaUrl } from '../../lib/media';
 import { weightLabel, type BundleTier } from '../../lib/bundles';
@@ -83,6 +84,7 @@ export default function BundleBuyBox({ bundleId, name, tiers, labels, discount, 
 
       <p className="pdp__fulfill-short">{t.fulfillShort}</p>
 
+      {SHOP_ONLINE ? (
       <div className="pdp__cta-row">
         <button
           type="button"
@@ -102,7 +104,8 @@ export default function BundleBuyBox({ bundleId, name, tiers, labels, discount, 
           )}
         </button>
       </div>
-      <div className="pdp__cta-spacer" aria-hidden="true" />
+      ) : null}
+      {SHOP_ONLINE ? <div className="pdp__cta-spacer" aria-hidden="true" /> : null}
     </div>
   );
 }

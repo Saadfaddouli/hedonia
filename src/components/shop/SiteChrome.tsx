@@ -12,6 +12,7 @@ import { AuthProvider } from '../../lib/auth/AuthProvider';
 import CartDrawer from './CartDrawer';
 import { PartnerLink } from './PartnerAccess';
 import { STUDIO_PUBLIC } from '../../lib/studioBoxes';
+import { SHOP_ONLINE } from '../../lib/shop';
 
 const ClubAside = lazy(() => import('./ClubAside'));
 const StoriesPip = lazy(() => import('../stories/StoriesPip'));
@@ -279,15 +280,17 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
                 <circle cx="12" cy="11" r="2" />
               </svg>
             </a>
-            <button
-              type="button"
-              className="site-header__icon site-header__cart"
-              onClick={() => setOpen(true)}
-              aria-label={`${t.cart}, ${count}`}
-            >
-              <img src="/PANIEROPTION2.svg" alt="" aria-hidden="true" width="17" height="19" />
-              {count > 0 ? <span>{count}</span> : null}
-            </button>
+            {SHOP_ONLINE ? (
+              <button
+                type="button"
+                className="site-header__icon site-header__cart"
+                onClick={() => setOpen(true)}
+                aria-label={`${t.cart}, ${count}`}
+              >
+                <img src="/PANIEROPTION2.svg" alt="" aria-hidden="true" width="17" height="19" />
+                {count > 0 ? <span>{count}</span> : null}
+              </button>
+            ) : null}
           </div>
           {finding ? (
             <div className="site-header__find">
@@ -315,7 +318,7 @@ function SiteChromeInner({ lang, frHref, enHref, esHref, homeHref }: Props) {
           ) : null}
         </header>
       </div>
-      <CartDrawer lang={lang} />
+      {SHOP_ONLINE ? <CartDrawer lang={lang} /> : null}
       <Suspense fallback={null}>
         <StoriesPip lang={lang} />
       </Suspense>

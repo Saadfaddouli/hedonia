@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { SHOP_ONLINE } from '../../lib/shop';
 import { pinProductAnchor } from '../../lib/catalogueAnchor';
 import { plusOne } from '../../lib/plusOne';
 import type { HedoniaProduct, PricePackage } from '../../lib/catalog';
@@ -211,6 +212,7 @@ export default function ProductCard({ product, mates = [], row = 'full', flip = 
     label: string;
   }) {
     const on = flashKey === itemKey && phase !== 'idle';
+    if (!SHOP_ONLINE) return null;
     return (
       <button
         type="button"

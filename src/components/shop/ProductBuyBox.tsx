@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SHOP_ONLINE } from '../../lib/shop';
 import type { HedoniaProduct, PricePackage } from '../../lib/catalog';
 import { packageLabel } from '../../lib/catalog';
 import { ui } from '../../i18n/copy';
@@ -133,6 +134,7 @@ export default function ProductBuyBox({ product, lang = 'fr', studio }: Props) {
         </div>
       </div>
 
+      {SHOP_ONLINE ? (
       <div className="pdp__cta-row">
         <div className="pdp__qty" aria-label={t.qty}>
           <button
@@ -212,7 +214,8 @@ export default function ProductBuyBox({ product, lang = 'fr', studio }: Props) {
           </button>
         )}
       </div>
-      <div className="pdp__cta-spacer" aria-hidden="true" />
+      ) : null}
+      {SHOP_ONLINE ? <div className="pdp__cta-spacer" aria-hidden="true" /> : null}
     </div>
     {studio ? (
       <PartnerLink className="pdp__studio" href={studioPath(studio.box, picked ?? 0)} lang={lang}>
