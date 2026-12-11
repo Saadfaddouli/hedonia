@@ -27,7 +27,9 @@ export default function ProductScrollMotion({
   const lenisRef = useRef<Lenis | null>(null);
 
   useGSAP(
-    () => {
+    (_ctx, contextSafe) => {
+      let revealIo: IntersectionObserver | null = null;
+      let onGridReady: (() => void) | null = null;
       const scroller = document.querySelector<HTMLElement>(scrollerSelector);
       const content = document.querySelector<HTMLElement>(contentSelector) || scroller;
       if (!scroller || !content) return;
@@ -195,10 +197,70 @@ export default function ProductScrollMotion({
         }
       }
 
+      /* Grille produits : apparition douce 1×, + parallax léger sur la 2e image des paires.
+         Anime l'img (les .product__visual portent déjà des transforms de bleed). */
+      if (!reduce) {
+        const drift = mobile ? 18 : 32;
+        const parallax: ScrollTrigger[] = [];
+        /* Grille display:none pendant l'ouverture → recalcul des seuls triggers parallax au handoff. */
+        onGridReady = () => parallax.forEach((st) => st.refresh());
+        window.addEventListener('boutique:grid-ready', onGridReady);
+        const second = new Set<HTMLImageElement>();
+        gsap.utils.toArray<HTMLElement>('.boutique__grid .product', content).forEach((card) => {
+          const imgs = card.querySelectorAll<HTMLImageElement>('.product__visual img');
+          if (imgs.length < 2) return;
+          const img = imgs[1];
+          second.add(img);
+          const tween = gsap.fromTo(
+            img,
+            { y: drift },
+            {
+              y: -drift,
+              ease: 'none',
+              scrollTrigger: { trigger: card, scroller, start: 'top bottom', end: 'bottom top', scrub: 0.6 },
+            },
+          );
+          if (tween.scrollTrigger) parallax.push(tween.scrollTrigger);
+        });
+
+        /* IO plutôt que ScrollTrigger : sections display:none pendant l'ouverture → pas de faux onEnter. */
+        const vh = window.innerHeight;
+        const hidden = gsap.utils
+          .toArray<HTMLImageElement>('.boutique__grid .product__visual img', content)
+          .filter((img) => {
+            const r = img.getBoundingClientRect();
+            return r.height === 0 || r.top > vh;
+          });
+        hidden.forEach((img) => gsap.set(img, second.has(img) ? { opacity: 0 } : { opacity: 0, y: 22 }));
+        const reveal = contextSafe!((img: HTMLImageElement, i: number) =>
+          gsap.to(img, {
+            opacity: 1,
+            ...(second.has(img) ? {} : { y: 0 }),
+            duration: 1.1,
+            delay: i * 0.08,
+            ease: 'power3.out',
+          }),
+        );
+        revealIo = new IntersectionObserver(
+          (entries) => {
+            entries
+              .filter((e) => e.isIntersecting)
+              .forEach((e, i) => {
+                revealIo?.unobserve(e.target);
+                reveal(e.target as HTMLImageElement, i);
+              });
+          },
+          { rootMargin: '0px 0px -6% 0px' },
+        );
+        hidden.forEach((img) => revealIo?.observe(img));
+      }
+
       ScrollTrigger.refresh();
       if (anchor) goAnchor();
 
       return () => {
+        revealIo?.disconnect();
+        if (onGridReady) window.removeEventListener('boutique:grid-ready', onGridReady);
         window.removeEventListener('boutique:scroll-resync', resync);
         document.body.classList.remove('is-brand-docked');
         const w = window as Window & { __hedoniaLenis?: Lenis };

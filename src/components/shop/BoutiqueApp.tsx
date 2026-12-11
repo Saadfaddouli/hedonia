@@ -338,7 +338,10 @@ export default function BoutiqueApp({ initialProducts, lang = 'fr' }: Props) {
           root.scrollTop = y;
         };
         pinHead();
-        requestAnimationFrame(pinHead);
+        requestAnimationFrame(() => {
+          pinHead();
+          window.dispatchEvent(new CustomEvent('boutique:grid-ready'));
+        });
         return;
       }
 
