@@ -1,3 +1,6 @@
+/** Entrées publiques vers /studio-3d (menu, fiches, services). La page reste accessible par lien direct. */
+export const STUDIO_PUBLIC = false;
+
 /** Boîtes du studio 3D ↔ produits catalogue (prix de base + garnitures). */
 export const STUDIO_PRODUCTS: Record<string, { productId: string; weights?: number[] }> = {
   CC1: { productId: 'CC1' },

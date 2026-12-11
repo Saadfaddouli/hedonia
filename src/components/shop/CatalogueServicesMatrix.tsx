@@ -3,6 +3,7 @@ import { catalogueServices } from '../../i18n/copy';
 import type { Lang } from '../../i18n/locale';
 import { ENTREPRISE } from '../../lib/entity';
 import { PartnerLink } from './PartnerAccess';
+import { STUDIO_PUBLIC } from '../../lib/studioBoxes';
 
 type IconName = 'gift' | 'thermo' | 'truck' | 'bag' | 'pin';
 
@@ -196,7 +197,7 @@ export default function CatalogueServicesMatrix({ lang = 'fr' }: { lang?: Lang }
                             ))}
                           </ul>
                         )}
-                        {panel.studio ? (
+                        {STUDIO_PUBLIC && panel.studio ? (
                           <PartnerLink className="svc-matrix__studio" href="/studio-3d" lang={lang}>
                             <svg viewBox="0 0 20 20" aria-hidden="true">
                               <path d="M3 7.5 10 4l7 3.5v6L10 17l-7-3.5z M3 7.5 10 11l7-3.5 M10 11v6" />

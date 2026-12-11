@@ -10,7 +10,7 @@ import { localePath, type Lang } from '../i18n/locale';
 import { imageVariants, pricePhrase, productShots } from '../lib/catalog';
 import type { HedoniaProduct } from '../lib/catalog';
 import { personalizeLayout } from '../lib/personalize';
-import { studioBoxFor } from '../lib/studioBoxes';
+import { STUDIO_PUBLIC, studioBoxFor } from '../lib/studioBoxes';
 import {
   breadcrumbJsonLd,
   clip,
@@ -49,7 +49,7 @@ const home = lang === 'en' ? '/en' : lang === 'es' ? '/es' : '/';
 const path = productPath(product.id, lang);
 const canonical = `https://hedonia.ma${path}`;
 const perso = personalizeLayout(product.id);
-const studioBox = studioBoxFor(product.id);
+const studioBox = STUDIO_PUBLIC ? studioBoxFor(product.id) : null;
 const studioCta = lang === 'en' ? 'Personalise your box' : lang === 'es' ? 'Personalizar su caja' : 'Personnaliser votre coffret';
 const shareLabels =
   lang === 'en'
